@@ -504,24 +504,34 @@ describe("Logic.RowAttributes (resurrection on a dead member, nothing on an offl
     end)
 end)
 
-describe("Mana potions (owner 2026-11-23)", function()
-    it("best kinds first, only the ones you carry, at most three", function()
+describe("Potions (mana owner 2026-11-23, healing potions owner 2026-11-29)", function()
+    it("best kinds first, only the ones you carry, at most two", function()
         local Logic = load()
         local bag = { [2455] = 4, [3827] = 2, [13443] = 1, [6149] = 0, [3385] = 7 }
         local function count(id) return bag[id] end
-        assert.same({ 13443, 3827, 3385 }, Logic.PotionChoice(count))
+        assert.same({ 13443, 3827 }, Logic.PotionChoice(count, Logic.MANA_POTIONS))
+        assert.same({ 13443, 3827 }, Logic.PotionChoice(count)) -- mana is the default list
         bag = { [3385] = 2 }
         assert.same({ 3385 }, Logic.PotionChoice(count)) -- one kind → one button
-        bag = { [3385] = 2, [2455] = 1 }
-        assert.same({ 3385, 2455 }, Logic.PotionChoice(count)) -- two kinds → two buttons
         assert.same({}, Logic.PotionChoice(function() return nil end))
     end)
 
-    it("the potion setting defaults to on and keeps a saved false", function()
+    it("healing potions: the two best kinds, mana potions do not count", function()
+        local Logic = load()
+        local bag = { [118] = 5, [929] = 2, [858] = 3, [13444] = 9 }
+        local function count(id) return bag[id] end
+        assert.same({ 929, 858 }, Logic.PotionChoice(count, Logic.HEAL_POTIONS))
+        assert.equal(4, Logic.POTION_BUTTONS)
+    end)
+
+    it("both potion settings default to on and keep a saved false", function()
         local Logic = load()
         assert.is_true(Logic.Migrate({}).showPotions)
+        assert.is_true(Logic.Migrate({}).showHealPotions)
         assert.is_false(Logic.Migrate({ showPotions = false }).showPotions)
-        local db = Logic.RestoreDefaults(Logic.Migrate({ showPotions = false }))
+        assert.is_false(Logic.Migrate({ showHealPotions = false }).showHealPotions)
+        local db = Logic.RestoreDefaults(Logic.Migrate({ showPotions = false, showHealPotions = false }))
         assert.is_true(db.showPotions)
+        assert.is_true(db.showHealPotions)
     end)
 end)

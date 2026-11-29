@@ -5,8 +5,11 @@ History before this file: `git log`.
 
 ## [Unreleased]
 ### Added
+- Healing potions (owner 2026-11-29): right of the mana potions, set a little apart, one button per kind of healing
+  potion in your bags, the best first, at most two. Same rules as the mana potions (a click drinks exactly that
+  potion; changes only out of combat). Setting "Show healing potions next to the Mana button".
 - Mana potions (owner 2026-11-23): a toolbar row at the top inside the window holds the Mana button and, right of it,
-  one button per kind of mana potion in your bags, the best first, at most three (one kind → one button, two → two). A click drinks exactly that potion; the
+  one button per kind of mana potion in your bags, the best first, at most two (owner 2026-11-29; one kind → one button). A click drinks exactly that potion; the
   count and the shared potion cooldown show on the icon. The buttons change only out of combat; a potion used up in
   combat stays grey until combat ends. Setting "Show mana potions next to the Mana button".
 ### Changed

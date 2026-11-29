@@ -1,7 +1,8 @@
--- PaTiHeal: mana potion buttons in the toolbar row at the top of the window, right of the Mana button (owner
--- 2026-11-23). One button per kind of
--- mana potion in your bags, the best first, at most three: one kind → one button, two → two. A click drinks exactly
--- that potion (one fixed SecureActionButtonTemplate each, type "item"; PaTiAdmin AGENTS.md §8 exception).
+-- PaTiHeal: potion buttons in the toolbar row at the top of the window, right of the Mana button (owner
+-- 2026-11-23; healing potions owner 2026-11-29). One button per kind of potion in your bags, the best first: at most
+-- two kinds of mana potion, then — set a little apart — at most two kinds of healing potion. One kind → one button.
+-- A click drinks exactly that potion (one fixed SecureActionButtonTemplate each, type "item"; PaTiAdmin AGENTS.md §8
+-- exception).
 -- Which potion a button holds changes only out of combat; in combat only the counts and cooldown clocks repaint.
 local _, ns = ...
 local UI, L, Logic = ns.UI, ns.UI.L, ns.Logic
@@ -9,10 +10,12 @@ local UI, L, Logic = ns.UI, ns.UI.L, ns.Logic
 local Potions = {}
 ns.Potions = Potions
 
-local TEST = { { id = 13444, count = 3 }, { id = 13443, count = 5 }, { id = 6149, count = 1 } }
+local TEST = { { id = 13444, count = 3, kind = "MANA" }, { id = 13443, count = 5, kind = "MANA" },
+    { id = 13446, count = 4, kind = "HEAL" }, { id = 3928, count = 1, kind = "HEAL" } }
 local app, pending = nil, false
 local buttons = {}
 local current = {} -- per button: the item ID it holds (as last applied), nil = hidden
+local kinds = {} -- per button: "MANA" or "HEAL" (as last applied)
 
 local function isSecret(value) return issecretvalue ~= nil and issecretvalue(value) == true end
 
@@ -70,7 +73,7 @@ local function makeButton(index)
     UI.SetTooltip(button, function()
         local id = current[index]
         if not id then return nil end
-        local lines = { itemName(id) or L.POTION, L.POTION_COUNT:format(shownCount(index, id)) }
+        local lines = { itemName(id) or (kinds[index] == "HEAL" and L.HEAL_POTION or L.POTION), L.POTION_COUNT:format(shownCount(index, id)) }
         lines[#lines + 1] = app.testMode() and L.POTION_TEST or L.POTION_TIP
         if InCombatLockdown() then lines[#lines + 1] = L.POTION_COMBAT end
         return lines
@@ -113,30 +116,38 @@ function Potions.Apply()
     if not db then return true end
     if InCombatLockdown() then pending = true; return false end
     pending = false
-    local ids = {}
-    if db.showPotions and app.hasMana() and not db.collapsed then
+    local ids, kindOf = {}, {}
+    local function add(kind, list)
+        for _, id in ipairs(list) do ids[#ids + 1] = id; kindOf[#ids] = kind end
+    end
+    if not db.collapsed then
+        local showMana, showHeal = db.showPotions and app.hasMana(), db.showHealPotions
         if app.testMode() then
-            for index, fake in ipairs(TEST) do ids[index] = fake.id end
+            for _, fake in ipairs(TEST) do
+                if (fake.kind == "MANA" and showMana) or (fake.kind == "HEAL" and showHeal) then add(fake.kind, { fake.id }) end
+            end
         else
-            ids = Logic.PotionChoice(itemCount)
+            if showMana then add("MANA", Logic.PotionChoice(itemCount, Logic.MANA_POTIONS)) end
+            if showHeal then add("HEAL", Logic.PotionChoice(itemCount, Logic.HEAL_POTIONS)) end
         end
     end
-    -- Left to right: Mana button, then the best potion, then the next ones.
-    local previous = app.manaButton()
+    -- Left to right: Mana button, the best mana potions, then (a little apart) the best healing potions.
+    local previous, previousKind = app.manaButton(), "MANA"
     for index = 1, Logic.POTION_BUTTONS do
         local button, id = buttons[index], ids[index]
         local drink = id and not app.testMode() -- test mode: the buttons never drink
-        current[index] = id
+        current[index], kinds[index] = id, kindOf[index]
         button:SetAttribute("type", drink and "item" or nil)
         button:SetAttribute("item", drink and ("item:" .. id) or nil)
         button:ClearAllPoints()
         if id then
             if previous then
-                button:SetPoint("LEFT", previous, "RIGHT", UI.Spacing.SM, 0)
+                local gap = kindOf[index] ~= previousKind and UI.Spacing.MD or UI.Spacing.SM -- mana | heal
+                button:SetPoint("LEFT", previous, "RIGHT", gap, 0)
             else
                 button:SetPoint("TOPLEFT", app.window, "TOPLEFT", app.toolbar.left, -app.toolbar.top)
             end
-            previous = button
+            previous, previousKind = button, kindOf[index]
         end
         button:SetShown(id ~= nil)
     end
@@ -157,5 +168,5 @@ function Potions.Describe()
         local id = current[index]
         list[#list + 1] = id and ("%d x%d"):format(id, itemCount(id)) or "-"
     end
-    return ("mana potions: %s%s"):format(table.concat(list, " "), pending and " (change waits for combat end)" or "")
+    return ("potions: %s%s"):format(table.concat(list, " "), pending and " (change waits for combat end)" or "")
 end

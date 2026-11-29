@@ -106,6 +106,8 @@ function Logic.Migrate(db)
     if db.manaLanguage ~= "en" and db.manaLanguage ~= "ui" then db.manaLanguage = "en" end
     -- Mana potion buttons (owner 2026-11-23, no schema step: new key only).
     if type(db.showPotions) ~= "boolean" then db.showPotions = true end
+    -- Healing potion buttons (owner 2026-11-29, no schema step: new key only).
+    if type(db.showHealPotions) ~= "boolean" then db.showHealPotions = true end
     return db
 end
 
@@ -124,6 +126,7 @@ function Logic.RestoreDefaults(db)
     db.manaWarn = 30
     db.manaLanguage = "en"
     db.showPotions = true
+    db.showHealPotions = true
     db.locked = false
     db.language = "auto"
     return db
@@ -336,18 +339,21 @@ function Logic.RowAttributes(attributes, state, rezName)
     return result
 end
 
--- Mana potions (owner 2026-11-23): next to the Mana button one button per kind of mana potion in your bags, the best
--- first, at most three. Item IDs (WoW Classic data), best first: Major, Superior, Greater, Mana, Lesser, Minor.
+-- Potions (owner 2026-11-23, healing potions owner 2026-11-29): next to the Mana button one button per kind of potion
+-- in your bags, the best first — at most two kinds of mana potion, then at most two kinds of healing potion.
+-- Item IDs (WoW Classic data), best first: Major, Superior, Greater, (plain), Lesser, Minor.
 Logic.MANA_POTIONS = { 13444, 13443, 6149, 3827, 3385, 2455 }
-Logic.POTION_BUTTONS = 3
+Logic.HEAL_POTIONS = { 13446, 3928, 1710, 929, 858, 118 }
+Logic.POTION_KINDS = 2 -- per group (owner 2026-11-29: only the two best kinds)
+Logic.POTION_BUTTONS = 2 * Logic.POTION_KINDS
 
--- count(id) → how many you carry (0 = none). Returns up to POTION_BUTTONS item IDs, best first.
-function Logic.PotionChoice(count)
+-- count(id) → how many you carry (0 = none). Returns up to POTION_KINDS item IDs of `list`, best first.
+function Logic.PotionChoice(count, list)
     local chosen = {}
-    for _, id in ipairs(Logic.MANA_POTIONS) do
+    for _, id in ipairs(list or Logic.MANA_POTIONS) do
         local have = count(id)
         if type(have) == "number" and have > 0 then chosen[#chosen + 1] = id end
-        if #chosen == Logic.POTION_BUTTONS then break end
+        if #chosen == Logic.POTION_KINDS then break end
     end
     return chosen
 end

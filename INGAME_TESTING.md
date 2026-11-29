@@ -415,21 +415,29 @@ Neu 2026-10-02: ein fester Secure-Balken für dein aktuelles Ziel direkt über d
   mit „Wie die Oberfläche“ auf Deutsch „Wenig Mana (23 %)“; das Emote /oom kommt weiter dazu
   - Owner 2026-10-18: lieber „low on mana“ und Prozent statt „need to drink“
 
-## Manatränke (2026-11-23)
+## Manatränke (2026-11-23) und Heiltränke (2026-11-29)
 
-- [ ] PT-HEAL-181 Mit zwei Sorten Manatrank in den Taschen (z. B. Schwacher und Geringer Manatrank): oben im Fenster (unter der Kopfzeile, nicht darin) steht eine Leiste: links der Mana-Knopf (Sprechblase + „Mana“), rechts daneben genau zwei gleich große Trank-Symbole, der bessere zuerst; die Zahl unten rechts ist deine Anzahl. Die Zeilen (Ziel, du, Gruppe) beginnen darunter, nichts überlappt
-- [ ] PT-HEAL-182 Nur eine Sorte → nur ein Trank-Symbol neben der Sprechblase; gar kein Manatrank → nur die Sprechblase; Mana-Knopf und Tränke in den Einstellungen beide aus → die Leiste ist weg und die Zeilen rücken nach oben; Fenster eingeklappt → keine Leiste
-- [ ] PT-HEAL-183 Mehr als drei Sorten: nur die drei besten erscheinen
+- [ ] PT-HEAL-181 Mit zwei Sorten Manatrank und ohne Heiltrank in den Taschen (z. B. Schwacher und Geringer Manatrank): oben im Fenster (unter der Kopfzeile, nicht darin) steht eine Leiste: links der Mana-Knopf (Sprechblase + „Mana“), rechts daneben genau zwei gleich große Trank-Symbole, der bessere zuerst; die Zahl unten rechts ist deine Anzahl. Die Zeilen (Ziel, du, Gruppe) beginnen darunter, nichts überlappt
+- [ ] PT-HEAL-182 Nur eine Sorte → nur ein Trank-Symbol neben der Sprechblase; gar kein Mana- und kein Heiltrank → nur die Sprechblase; Mana-Knopf und Tränke in den Einstellungen beide aus → die Leiste ist weg und die Zeilen rücken nach oben; Fenster eingeklappt → keine Leiste
+- ~~PT-HEAL-183 Mehr als drei Sorten: nur die drei besten erscheinen~~
+  - RETIRED 2026-11-29 – Owner: nur noch die zwei besten Sorten; ersetzt durch PT-HEAL-190
 - [x] PT-HEAL-184 Klick auf ein Trank-Symbol: genau dieser Trank wird getrunken (einmal pro Klick), die Zahl sinkt, die Abklingzeit-Uhr läuft über allen Trank-Symbolen
   - ✅ VERIFIED 2026-11-24
   - Owner: auf der Testseite mit „Geht“ bestätigt.
 - [ ] PT-HEAL-185 Im Kampf den letzten Trank einer Sorte trinken: das Symbol bleibt grau stehen und verschwindet nach dem Kampf; einen neuen Trank im Kampf aufheben: er erscheint erst nach dem Kampf; kein Lua-Fehler, kein `ADDON_ACTION_BLOCKED`
 - [ ] PT-HEAL-186 Einstellungen → „Manatränke neben dem Mana-Knopf zeigen“ aus: keine Trank-Symbole; wieder an: da; bleibt nach `/reload`
-- [ ] PT-HEAL-187 `/ph test`: drei Beispiel-Tränke mit 3, 5 und 1; ein Klick trinkt nichts
+- ~~PT-HEAL-187 `/ph test`: drei Beispiel-Tränke mit 3, 5 und 1; ein Klick trinkt nichts~~
+  - RETIRED 2026-11-29 – jetzt zwei Mana- und zwei Heiltränke; ersetzt durch PT-HEAL-194
 - [x] PT-HEAL-189 Mana-Knopf zeigt links eine Sprechblase und daneben das Wort „Mana“, so hoch wie die Trank-Symbole, nichts abgeschnitten; Maus drauf: Tooltip mit Erklärung; Klick schickt wie bisher „Low on mana (xx%)“ + /oom; unter der Warnschwelle leuchtet er gelb
   - ✅ VERIFIED 2026-11-24
   - Owner: auf der Testseite mit „Geht“ bestätigt.
 - [ ] PT-HEAL-188 Maus über ein Trank-Symbol: Name des Tranks, „In den Taschen: n“ und „Klick: diesen Trank trinken …“
+- [ ] PT-HEAL-190 Drei oder mehr Sorten Manatrank in den Taschen: nur die zwei besten erscheinen, der bessere zuerst
+- [ ] PT-HEAL-191 Mit Heiltränken in den Taschen (z. B. Schwacher und Geringer Heiltrank): rechts neben den Manatränken, mit etwas mehr Abstand, die zwei besten Heiltrank-Sorten, der bessere zuerst; bei drei oder mehr Sorten nur die zwei besten; die Zahl unten rechts ist deine Anzahl; nichts ragt aus dem Fenster
+- [ ] PT-HEAL-192 Klick auf ein Heiltrank-Symbol: genau dieser Heiltrank wird getrunken (einmal pro Klick), die Zahl sinkt, die Abklingzeit-Uhr läuft über allen Trank-Symbolen (Mana- und Heiltränke teilen sich die Abklingzeit)
+- [ ] PT-HEAL-193 Einstellungen → „Heiltränke neben dem Mana-Knopf zeigen“ aus: keine Heiltrank-Symbole, die Manatränke bleiben; wieder an: da; bleibt nach `/reload`. Nur Heiltränke an (Manatränke aus): die Heiltränke stehen direkt neben dem Mana-Knopf
+- [ ] PT-HEAL-194 `/ph test`: zwei Beispiel-Manatränke (3 und 5) und daneben zwei Beispiel-Heiltränke (4 und 1); ein Klick trinkt nichts
+- [ ] PT-HEAL-195 Maus über ein Heiltrank-Symbol, dessen Name WoW noch nicht kennt (gleich nach dem Einloggen): Tooltip zeigt „Heiltrank“ statt „Manatrank“
 
 ## Unabhängigkeit
 

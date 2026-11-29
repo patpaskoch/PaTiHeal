@@ -102,7 +102,7 @@ local TARGET_PANEL_PAD = 3 -- the decorative panel reaches this far around the t
 local SIZE = { top = UI.Sizes.HeaderHeight + UI.Spacing.SM, row = ROW_HEIGHT, gap = ROW_GAP, targetGap = TARGET_GAP,
     bottom = UI.Spacing.MD, header = UI.Sizes.HeaderHeight, rowX = (WIDTH - ROW_WIDTH) / 2 }
 local FULL_HEIGHT = Logic.HealLayout(SIZE, 5, false).height
--- Toolbar row at the top inside the window (owner 2026-11-23): Mana button, then up to three mana potions. While it
+-- Toolbar row at the top inside the window (owner 2026-11-23): Mana button, then up to two mana and two healing potions. While it
 -- is shown the rows move down by TOOLBAR_SPACE (out of combat only, updateLayout).
 local TOOLBAR = { left = (WIDTH - ROW_WIDTH) / 2, top = SIZE.top, height = 32 } -- owner 2026-11-23: larger buttons
 local TOOLBAR_SPACE = TOOLBAR.height + UI.Spacing.SM
@@ -773,7 +773,7 @@ for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_
     "PLAYER_REGEN_DISABLED" }) do
     events:RegisterEvent(event)
 end
--- Mana potion buttons: bag contents and the shared potion cooldown (pcall: the client may lack an event).
+-- Potion buttons: bag contents and the shared potion cooldown (pcall: the client may lack an event).
 for _, event in ipairs({ "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "GET_ITEM_INFO_RECEIVED" }) do
     pcall(events.RegisterEvent, events, event)
 end

@@ -1,4 +1,4 @@
--- PaTiHeal mana potion buttons (Potions.lua) with stand-in frames. Run via PaTiAdmin/tools/check.sh.
+-- PaTiHeal potion buttons (Potions.lua) with stand-in frames. Run via PaTiAdmin/tools/check.sh.
 local wow = require("wow_api")
 
 local function fakeFrame()
@@ -12,7 +12,7 @@ local function fakeFrame()
     end })
 end
 
--- Returns Potions, db, setCombat(on), the three potion buttons.
+-- Returns Potions, db, setCombat(on), the four potion buttons.
 local function setup(bag)
     wow.install()
     local combat = false
@@ -28,45 +28,60 @@ local function setup(bag)
     _G.GetItemIcon = function() return 134853 end
     _G.GetItemInfo = function() return nil end
     _G.GetItemCooldown = function() return 0, 0, 1 end
-    local ns = { UI = { Sizes = { HeaderHeight = 22 }, Spacing = { XS = 2, SM = 4 }, Fonts = { Text = "x" }, L = {},
+    local ns = { UI = { Sizes = { HeaderHeight = 22 }, Spacing = { XS = 2, SM = 4, MD = 8 }, Fonts = { Text = "x" }, L = {},
         ApplyBackdrop = function() end, SetTooltip = function() end } }
     wow.loadAddonFile("Logic.lua", ns)
     wow.loadAddonFile("Potions.lua", ns)
-    local db = { showPotions = true }
+    local db = { showPotions = true, showHealPotions = true }
     ns.Potions.Init({ db = function() return db end, testMode = function() return false end,
         hasMana = function() return true end, window = fakeFrame(), toolbar = { left = 14, top = 30, height = 22 },
         manaButton = function() return nil end })
     return ns.Potions, db, function(on) combat = on end, made
 end
 
-describe("Potions.Apply (owner 2026-11-23)", function()
-    it("two kinds → two buttons that drink exactly that potion; changes wait for combat end", function()
-        local bag = { [3385] = 3, [2455] = 1 }
+describe("Potions.Apply (owner 2026-11-23, healing potions 2026-11-29)", function()
+    it("two mana kinds, then two healing kinds; each drinks exactly that potion; changes wait for combat end", function()
+        local bag = { [3385] = 3, [2455] = 1, [6149] = 2, [929] = 4, [118] = 2, [858] = 1 }
         local Potions, db, setCombat, buttons = setup(bag)
-        assert.equal(3, #buttons)
-        assert.equal(2, Potions.Apply()) -- two buttons shown
-        assert.equal("item:3385", buttons[1].attributes.item)
+        assert.equal(4, #buttons)
+        assert.equal(4, Potions.Apply()) -- two mana + two healing, the third kind of each is left out
+        assert.equal("item:6149", buttons[1].attributes.item)
         assert.equal("item", buttons[1].attributes.type)
-        assert.equal("item:2455", buttons[2].attributes.item)
-        assert.is_true(buttons[1].shown and buttons[2].shown)
-        assert.is_false(buttons[3].shown)
-        assert.is_nil(buttons[3].attributes.type)
+        assert.equal("item:3385", buttons[2].attributes.item)
+        assert.equal("item:929", buttons[3].attributes.item)
+        assert.equal("item:858", buttons[4].attributes.item)
+        assert.equal("potions: 6149 x2 3385 x3 929 x4 858 x1", Potions.Describe())
 
         setCombat(true)
         bag[13443] = 2 -- looted in combat: the buttons keep their potion until combat ends
         Potions.BagsChangedInCombat()
-        assert.equal("item:3385", buttons[1].attributes.item)
+        assert.equal("item:6149", buttons[1].attributes.item)
         assert.is_false(Potions.Apply())
         setCombat(false)
-        assert.equal(3, Potions.Apply()) -- after combat (PaTiHeal updateLayout)
+        assert.equal(4, Potions.Apply()) -- after combat (PaTiHeal updateLayout)
         assert.equal("item:13443", buttons[1].attributes.item)
-        assert.equal("item:2455", buttons[3].attributes.item)
-        assert.equal("mana potions: 13443 x2 3385 x3 2455 x1", Potions.Describe())
+        assert.equal("item:6149", buttons[2].attributes.item)
 
-        db.showPotions = false
+        db.showPotions = false -- healing potions only: they move to the front
+        assert.equal(2, Potions.Apply())
+        assert.equal("item:929", buttons[1].attributes.item)
+        assert.is_false(buttons[3].shown)
+        assert.is_nil(buttons[3].attributes.item)
+
+        db.showHealPotions = false
         assert.equal(0, Potions.Apply())
         assert.is_false(buttons[1].shown)
-        assert.is_nil(buttons[1].attributes.item)
+        assert.is_nil(buttons[1].attributes.type)
+    end)
+
+    it("one kind each → one button each; no potions → no buttons", function()
+        local bag = { [3385] = 1, [118] = 1 }
+        local Potions, _, _, buttons = setup(bag)
+        assert.equal(2, Potions.Apply())
+        assert.equal("item:3385", buttons[1].attributes.item)
+        assert.equal("item:118", buttons[2].attributes.item)
+        bag[3385], bag[118] = 0, 0
+        assert.equal(0, Potions.Apply())
     end)
 end)
 
