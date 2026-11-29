@@ -4,7 +4,14 @@ Format: `## [Unreleased]` / `## [x.y.z] - YYYY-MM-DD` with Added, Changed, Fixed
 History before this file: `git log`.
 
 ## [Unreleased]
+### Added
+- Mana potions (owner 2026-11-23): a toolbar row at the top inside the window holds the Mana button and, right of it,
+  one button per kind of mana potion in your bags, the best first, at most three (one kind → one button, two → two). A click drinks exactly that potion; the
+  count and the shared potion cooldown show on the icon. The buttons change only out of combat; a potion used up in
+  combat stays grey until combat ends. Setting "Show mana potions next to the Mana button".
 ### Changed
+- The Mana button moved from the header into that toolbar row inside the window (owner 2026-11-23); the rows start
+  below it. It now shows a speech-bubble icon and the word "Mana", as tall as the potion buttons (32 px).
 - You as the heal target no longer get a second row (owner 2026-11-07): your own row is already there. Out of combat
   the target row stays hidden while you target yourself. In combat WoW decides alone and cannot tell you apart from a
   friend, so there the row shows as before.

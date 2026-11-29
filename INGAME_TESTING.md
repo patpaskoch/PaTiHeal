@@ -158,8 +158,10 @@ Fresh-Install-Test (PT-HEAL-001) werden sie ohnehin mitgeprüft.
   - ✅ VERIFIED 2026-11-08
   - Owner: auf der Testseite mit „Geht“ bestätigt.
 - [ ] PT-HEAL-058 Gruppe mit 2, 3 und 5: Fenster wächst und schrumpft mit, kein Rahmen abgeschnitten
-- [ ] PT-HEAL-059 Beitritt/Verlassen im Kampf: Rahmen erscheint/verschwindet, die Höhe passt sich nach dem Kampf
+- [x] PT-HEAL-059 Beitritt/Verlassen im Kampf: Rahmen erscheint/verschwindet, die Höhe passt sich nach dem Kampf
   an; kein Lua-Fehler, kein ADDON_ACTION_BLOCKED
+  - ✅ VERIFIED 2026-11-24
+  - Owner: auf der Testseite mit „Geht“ bestätigt.
 - [x] PT-HEAL-079 Test Mode zeigt weiterhin alle fünf Beispielrahmen in voller Höhe; Einklappen = nur Header
   - ✅ VERIFIED 2026-11-10
   - Owner: Testseite „Geht“
@@ -219,8 +221,12 @@ Jeweils: Zauber landet auf der angeklickten Einheit, das eigene Ziel ändert sic
 - [x] PT-HEAL-069 Rangwahl: gewählter Rang wird gezaubert (nicht immer der höchste)
   - ✅ VERIFIED 2026-11-10
   - Owner: Testseite „Geht“
-- [ ] PT-HEAL-070 Belegung umstellen: Einstellungen → Klick-Heilung, einen Zauber von „Strg + Linksklick“ auf „Shift + Linksklick“ legen und Strg + Links leeren. Danach wirkt Shift + Linksklick auf deinen Balken den Zauber, Strg + Linksklick wirkt nichts mehr
+- [ ] PT-HEAL-070 Klick-Heilung umstellen, Schritt für Schritt: 1. PaTiHeal ••• → Einstellungen → Klick-Heilung. 2.
+  Bei „Shift + Linksklick“ einen Heilzauber auswählen. 3. Bei „Strg + Linksklick“ die Auswahl leeren. 4. Shift
+  gedrückt halten und auf deinen eigenen Balken klicken → der Zauber kommt. 5. Strg gedrückt halten und auf deinen
+  Balken klicken → nichts passiert
   - Owner 2026-11-21: auf der Testseite „Verstehe ich nicht“ → neu formuliert.
+  - Owner 2026-11-24: auf der Testseite „Verstehe ich nicht“ → in einfachen Schritten neu formuliert.
 - [x] PT-HEAL-071 Belegung im Kampf geändert → gilt nach dem Kampf
   - ✅ VERIFIED 2026-11-21
   - Owner: auf der Testseite mit „Geht“ bestätigt.
@@ -408,6 +414,22 @@ Neu 2026-10-02: ein fester Secure-Balken für dein aktuelles Ziel direkt über d
 - [ ] PT-HEAL-171 Klick auf „Mana“ in der Gruppe: die Chatzeile lautet „Low on mana (23%)“ (deine echte Prozentzahl);
   mit „Wie die Oberfläche“ auf Deutsch „Wenig Mana (23 %)“; das Emote /oom kommt weiter dazu
   - Owner 2026-10-18: lieber „low on mana“ und Prozent statt „need to drink“
+
+## Manatränke (2026-11-23)
+
+- [ ] PT-HEAL-181 Mit zwei Sorten Manatrank in den Taschen (z. B. Schwacher und Geringer Manatrank): oben im Fenster (unter der Kopfzeile, nicht darin) steht eine Leiste: links der Mana-Knopf (Sprechblase + „Mana“), rechts daneben genau zwei gleich große Trank-Symbole, der bessere zuerst; die Zahl unten rechts ist deine Anzahl. Die Zeilen (Ziel, du, Gruppe) beginnen darunter, nichts überlappt
+- [ ] PT-HEAL-182 Nur eine Sorte → nur ein Trank-Symbol neben der Sprechblase; gar kein Manatrank → nur die Sprechblase; Mana-Knopf und Tränke in den Einstellungen beide aus → die Leiste ist weg und die Zeilen rücken nach oben; Fenster eingeklappt → keine Leiste
+- [ ] PT-HEAL-183 Mehr als drei Sorten: nur die drei besten erscheinen
+- [x] PT-HEAL-184 Klick auf ein Trank-Symbol: genau dieser Trank wird getrunken (einmal pro Klick), die Zahl sinkt, die Abklingzeit-Uhr läuft über allen Trank-Symbolen
+  - ✅ VERIFIED 2026-11-24
+  - Owner: auf der Testseite mit „Geht“ bestätigt.
+- [ ] PT-HEAL-185 Im Kampf den letzten Trank einer Sorte trinken: das Symbol bleibt grau stehen und verschwindet nach dem Kampf; einen neuen Trank im Kampf aufheben: er erscheint erst nach dem Kampf; kein Lua-Fehler, kein `ADDON_ACTION_BLOCKED`
+- [ ] PT-HEAL-186 Einstellungen → „Manatränke neben dem Mana-Knopf zeigen“ aus: keine Trank-Symbole; wieder an: da; bleibt nach `/reload`
+- [ ] PT-HEAL-187 `/ph test`: drei Beispiel-Tränke mit 3, 5 und 1; ein Klick trinkt nichts
+- [x] PT-HEAL-189 Mana-Knopf zeigt links eine Sprechblase und daneben das Wort „Mana“, so hoch wie die Trank-Symbole, nichts abgeschnitten; Maus drauf: Tooltip mit Erklärung; Klick schickt wie bisher „Low on mana (xx%)“ + /oom; unter der Warnschwelle leuchtet er gelb
+  - ✅ VERIFIED 2026-11-24
+  - Owner: auf der Testseite mit „Geht“ bestätigt.
+- [ ] PT-HEAL-188 Maus über ein Trank-Symbol: Name des Tranks, „In den Taschen: n“ und „Klick: diesen Trank trinken …“
 
 ## Unabhängigkeit
 

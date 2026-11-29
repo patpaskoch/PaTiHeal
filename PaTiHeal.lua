@@ -1,7 +1,7 @@
 -- PaTiHeal: manual party frames. A click casts exactly the spell the player assigned to that click.
 local _, ns = ...
 local UI, L, Logic, Spells, Dispels, HoTs, Settings = ns.UI, ns.UI.L, ns.Logic, ns.Spells, ns.Dispels, ns.HoTs, ns.Settings
-local TargetFrame, ManaCall = ns.TargetFrame, ns.ManaCall
+local TargetFrame, ManaCall, Potions = ns.TargetFrame, ns.ManaCall, ns.Potions
 
 local DB
 local rows = {}
@@ -102,6 +102,10 @@ local TARGET_PANEL_PAD = 3 -- the decorative panel reaches this far around the t
 local SIZE = { top = UI.Sizes.HeaderHeight + UI.Spacing.SM, row = ROW_HEIGHT, gap = ROW_GAP, targetGap = TARGET_GAP,
     bottom = UI.Spacing.MD, header = UI.Sizes.HeaderHeight, rowX = (WIDTH - ROW_WIDTH) / 2 }
 local FULL_HEIGHT = Logic.HealLayout(SIZE, 5, false).height
+-- Toolbar row at the top inside the window (owner 2026-11-23): Mana button, then up to three mana potions. While it
+-- is shown the rows move down by TOOLBAR_SPACE (out of combat only, updateLayout).
+local TOOLBAR = { left = (WIDTH - ROW_WIDTH) / 2, top = SIZE.top, height = 32 } -- owner 2026-11-23: larger buttons
+local TOOLBAR_SPACE = TOOLBAR.height + UI.Spacing.SM
 
 local DISPEL_ICON = 13 -- fits between the health bar and the bottom edge of a row; judge the size in game
 local HOT_ICON_RIGHT, HOT_ICON_BELOW = 20, 13 -- HoT icons: as tall as the health bar, or as the dispel icons
@@ -499,7 +503,7 @@ end
 -- Row contents only; visibility is handled by updateLayout / the unit watch.
 local function refresh()
     if not DB then return end
-    ManaCall.Update() -- the header button, also while collapsed
+    ManaCall.Update() -- the toolbar button
     -- Collapsed: nothing to paint, unless PaTiAlerts shows the dispel state instead (rows stay hidden).
     if DB.collapsed and not alertsApi() then return end
     for _, row in ipairs(paintRows) do
@@ -538,7 +542,14 @@ local function updateLayout(combatStarts)
     -- joining in combat appears (RegisterUnitWatch) and the window grows after combat (PLAYER_REGEN_ENABLED).
     local present = {}
     for index, row in ipairs(rows) do present[index] = testMode or Logic.Flag(UnitExists(row.unit), isSecret) end
-    local layout = Logic.HealLayout(SIZE, Logic.RowCount(present, #rows), DB.collapsed)
+    -- Toolbar first: it decides how far the rows move down.
+    ManaCall.Update()
+    local potions = Potions.Apply() or 0
+    local toolbarShown = not DB.collapsed and (ManaCall.Button() ~= nil or potions > 0)
+    local size = Logic.WithToolbar(SIZE, toolbarShown and TOOLBAR_SPACE or 0)
+    targetRow:ClearAllPoints()
+    targetRow:SetPoint("TOPLEFT", window, "TOPLEFT", size.rowX, -size.top)
+    local layout = Logic.HealLayout(size, Logic.RowCount(present, #rows), DB.collapsed)
     -- Heal target: the secure driver decides in combat (rows only); here (out of combat) the same result is applied
     -- directly, plus the window height — the snippet cannot resize the plain window (owner-observed 2026-10-03).
     local mode = Logic.TargetMode(testMode, DB.collapsed)
@@ -613,9 +624,12 @@ end
 
 Settings.Init({ db = function() return DB end, window = window, applyBindings = applyBindings, refresh = refresh,
     knownSpells = knownSpells, say = say, hotsChanged = function() rebuildHoTs(); refresh() end, applyScale = applyScale,
-    manaChanged = ManaCall.Update })
+    manaChanged = function() updateLayout(); refresh() end })
 local openSettings = Settings.Open
-ManaCall.Init({ db = function() return DB end, testMode = function() return testMode end, say = say, window = window })
+ManaCall.Init({ db = function() return DB end, testMode = function() return testMode end, say = say, window = window,
+    toolbar = TOOLBAR })
+Potions.Init({ db = function() return DB end, testMode = function() return testMode end, window = window,
+    toolbar = TOOLBAR, hasMana = ManaCall.HasMana, manaButton = ManaCall.Button })
 
 -- Actions (menu and slash commands) --------------------------------------------------------------
 
@@ -696,6 +710,7 @@ local function printDebug()
     print(("  last caught errors: HoTs %s · dispels %s · PaTiAlerts %s"):format(HoTs.lastError or "none",
         Dispels.lastError or "none", alertsError or "none"))
     print("  " .. ManaCall.Describe())
+    print("  " .. Potions.Describe())
     -- Heal target: is the secure state driver there (else out-of-combat fallback), and what does it say now?
     print(("  heal target: RegisterStateDriver %s · driver %s · state %s · mode %s · row shown %s"):format(
         RegisterStateDriver and "yes" or "no", targetDriver and "yes" or "no (fallback)",
@@ -758,6 +773,10 @@ for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_
     "PLAYER_REGEN_DISABLED" }) do
     events:RegisterEvent(event)
 end
+-- Mana potion buttons: bag contents and the shared potion cooldown (pcall: the client may lack an event).
+for _, event in ipairs({ "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "GET_ITEM_INFO_RECEIVED" }) do
+    pcall(events.RegisterEvent, events, event)
+end
 pcall(events.RegisterEvent, events, "PLAYER_ROLES_ASSIGNED") -- role check: the tank row moves up (may not exist)
 
 events:SetScript("OnEvent", function(_, event, unit)
@@ -773,9 +792,15 @@ events:SetScript("OnEvent", function(_, event, unit)
         rebuildHoTs()
     elseif not DB then
         return
+    elseif event == "BAG_UPDATE_DELAYED" then
+        if InCombatLockdown() then Potions.BagsChangedInCombat() else updateLayout() end
+        return
+    elseif event == "BAG_UPDATE_COOLDOWN" or event == "GET_ITEM_INFO_RECEIVED" then
+        Potions.Paint()
+        return
     elseif event == "UNIT_AURA" or event == "UNIT_HEALTH" or event == "UNIT_POWER_UPDATE"
         or event == "UNIT_CONNECTION" or event == "UNIT_FLAGS" then
-        if unit == "player" and event == "UNIT_POWER_UPDATE" then ManaCall.Update() end -- the header mana button
+        if unit == "player" and event == "UNIT_POWER_UPDATE" then ManaCall.Update() end -- the toolbar Mana button
         -- Unit events repaint only that unit's frame (you, party, heal target; nameplates and raid units are ignored).
         local row = rowByUnit[unit]
         if row and (not DB.collapsed or alertsApi()) and not testMode then

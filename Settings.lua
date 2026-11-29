@@ -123,6 +123,10 @@ local function buildSettings()
         get = function() return DB.showManaButton end,
         set = function(show) DB.showManaButton = show; manaChanged() end,
     }))
+    modal:AddControls(UI.CreateCheckbox(modal, "SHOW_POTIONS", {
+        get = function() return DB.showPotions end,
+        set = function(show) DB.showPotions = show; manaChanged() end,
+    }))
     modal:AddRow("MANA_WARN", UI.CreateDropdown(modal, 200, {
         items = function() return steps end,
         get = function() return DB.manaWarn end,

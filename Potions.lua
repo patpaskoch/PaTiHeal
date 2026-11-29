@@ -1,0 +1,161 @@
+-- PaTiHeal: mana potion buttons in the toolbar row at the top of the window, right of the Mana button (owner
+-- 2026-11-23). One button per kind of
+-- mana potion in your bags, the best first, at most three: one kind → one button, two → two. A click drinks exactly
+-- that potion (one fixed SecureActionButtonTemplate each, type "item"; PaTiAdmin AGENTS.md §8 exception).
+-- Which potion a button holds changes only out of combat; in combat only the counts and cooldown clocks repaint.
+local _, ns = ...
+local UI, L, Logic = ns.UI, ns.UI.L, ns.Logic
+
+local Potions = {}
+ns.Potions = Potions
+
+local TEST = { { id = 13444, count = 3 }, { id = 13443, count = 5 }, { id = 6149, count = 1 } }
+local app, pending = nil, false
+local buttons = {}
+local current = {} -- per button: the item ID it holds (as last applied), nil = hidden
+
+local function isSecret(value) return issecretvalue ~= nil and issecretvalue(value) == true end
+
+-- Item API adapters (C_Item / C_Container when the client has them, classic globals otherwise) -------------------
+
+local function itemCount(id)
+    local fn = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if not fn then return 0 end
+    local ok, count = pcall(fn, id)
+    if not ok or isSecret(count) or type(count) ~= "number" then return 0 end
+    return count
+end
+
+local function itemIcon(id)
+    if C_Item and C_Item.GetItemIconByID then return C_Item.GetItemIconByID(id) end
+    if GetItemIcon then return GetItemIcon(id) end
+    return nil
+end
+
+local function itemName(id)
+    local fn = (C_Item and C_Item.GetItemNameByID) or GetItemInfo
+    local name = fn and fn(id)
+    return type(name) == "string" and name or nil -- not in the item cache yet: nil
+end
+
+local function itemCooldown(id)
+    local fn = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+    if not fn then return nil end
+    local ok, start, duration, enabled = pcall(fn, id)
+    if not ok or isSecret(start) or isSecret(duration) then return nil end
+    return start, duration, enabled
+end
+
+local function shownCount(index, id)
+    if app.testMode() then return TEST[index] and TEST[index].count or 0 end
+    return itemCount(id)
+end
+
+-- Buttons ----------------------------------------------------------------------------------------------------------
+
+local function makeButton(index)
+    local button = CreateFrame("Button", "PaTiHealPotion" .. index, app.window,
+        "SecureActionButtonTemplate,BackdropTemplate")
+    button:RegisterForClicks("AnyUp", "AnyDown") -- down or up, whichever ActionButtonUseKeyDown says
+    button:SetSize(app.toolbar.height, app.toolbar.height)
+    UI.ApplyBackdrop(button, "Panel", "Border")
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetPoint("TOPLEFT", 1, -1)
+    button.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    button.clock = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+    button.clock:SetAllPoints(button.icon)
+    button.clock:EnableMouse(false) -- clicks belong to the secure button
+    button.count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal") -- WoW's item count font
+    button.count:SetPoint("BOTTOMRIGHT", -2, 2)
+    UI.SetTooltip(button, function()
+        local id = current[index]
+        if not id then return nil end
+        local lines = { itemName(id) or L.POTION, L.POTION_COUNT:format(shownCount(index, id)) }
+        lines[#lines + 1] = app.testMode() and L.POTION_TEST or L.POTION_TIP
+        if InCombatLockdown() then lines[#lines + 1] = L.POTION_COMBAT end
+        return lines
+    end)
+    button:Hide()
+    return button
+end
+
+-- callbacks = { db, testMode, hasMana, window, toolbar = { left, top, height }, manaButton() -> shown Mana button }
+function Potions.Init(callbacks)
+    app = callbacks
+    for index = 1, Logic.POTION_BUTTONS do buttons[index] = makeButton(index) end
+end
+
+-- Counts and cooldown clocks (plain regions: fine in combat).
+function Potions.Paint()
+    if not app then return end
+    for index, button in ipairs(buttons) do
+        local id = current[index]
+        if id then
+            local count = shownCount(index, id)
+            button.icon:SetTexture(itemIcon(id))
+            button.icon:SetDesaturated(count == 0) -- used up in combat: the button stays grey until combat ends
+            button.count:SetText(count > 1 and tostring(count) or "")
+            local start, duration, enabled = itemCooldown(id)
+            if not app.testMode() and type(start) == "number" and type(duration) == "number" and duration > 0
+                and enabled ~= 0 and enabled ~= false then
+                button.clock:SetCooldown(start, duration)
+            elseif button.clock.Clear then
+                button.clock:Clear()
+            end
+        end
+    end
+end
+
+-- Out of combat only (PaTiHeal updateLayout): which potion each button holds and where it sits, left to right after
+-- the Mana button. Returns how many potion buttons are shown, or false if combat blocked it.
+function Potions.Apply()
+    local db = app and app.db()
+    if not db then return true end
+    if InCombatLockdown() then pending = true; return false end
+    pending = false
+    local ids = {}
+    if db.showPotions and app.hasMana() and not db.collapsed then
+        if app.testMode() then
+            for index, fake in ipairs(TEST) do ids[index] = fake.id end
+        else
+            ids = Logic.PotionChoice(itemCount)
+        end
+    end
+    -- Left to right: Mana button, then the best potion, then the next ones.
+    local previous = app.manaButton()
+    for index = 1, Logic.POTION_BUTTONS do
+        local button, id = buttons[index], ids[index]
+        local drink = id and not app.testMode() -- test mode: the buttons never drink
+        current[index] = id
+        button:SetAttribute("type", drink and "item" or nil)
+        button:SetAttribute("item", drink and ("item:" .. id) or nil)
+        button:ClearAllPoints()
+        if id then
+            if previous then
+                button:SetPoint("LEFT", previous, "RIGHT", UI.Spacing.SM, 0)
+            else
+                button:SetPoint("TOPLEFT", app.window, "TOPLEFT", app.toolbar.left, -app.toolbar.top)
+            end
+            previous = button
+        end
+        button:SetShown(id ~= nil)
+    end
+    Potions.Paint()
+    return #ids
+end
+
+-- Bags changed in combat: only the counts now, the buttons follow after combat (PaTiHeal updateLayout).
+function Potions.BagsChangedInCombat()
+    pending = true
+    Potions.Paint()
+end
+
+-- /ph debug
+function Potions.Describe()
+    local list = {}
+    for index = 1, Logic.POTION_BUTTONS do
+        local id = current[index]
+        list[#list + 1] = id and ("%d x%d"):format(id, itemCount(id)) or "-"
+    end
+    return ("mana potions: %s%s"):format(table.concat(list, " "), pending and " (change waits for combat end)" or "")
+end

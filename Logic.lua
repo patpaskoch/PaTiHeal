@@ -104,6 +104,8 @@ function Logic.Migrate(db)
     if type(db.manaWarn) ~= "number" or db.manaWarn < 0 or db.manaWarn > 100 then db.manaWarn = 30 end
     -- Mana message language (owner 2026-10-17: "more international"): English for everyone, or the interface language.
     if db.manaLanguage ~= "en" and db.manaLanguage ~= "ui" then db.manaLanguage = "en" end
+    -- Mana potion buttons (owner 2026-11-23, no schema step: new key only).
+    if type(db.showPotions) ~= "boolean" then db.showPotions = true end
     return db
 end
 
@@ -121,6 +123,7 @@ function Logic.RestoreDefaults(db)
     db.showManaButton = true
     db.manaWarn = 30
     db.manaLanguage = "en"
+    db.showPotions = true
     db.locked = false
     db.language = "auto"
     return db
@@ -331,4 +334,29 @@ function Logic.RowAttributes(attributes, state, rezName)
         result[index] = { name = attribute.name, value = value }
     end
     return result
+end
+
+-- Mana potions (owner 2026-11-23): next to the Mana button one button per kind of mana potion in your bags, the best
+-- first, at most three. Item IDs (WoW Classic data), best first: Major, Superior, Greater, Mana, Lesser, Minor.
+Logic.MANA_POTIONS = { 13444, 13443, 6149, 3827, 3385, 2455 }
+Logic.POTION_BUTTONS = 3
+
+-- count(id) → how many you carry (0 = none). Returns up to POTION_BUTTONS item IDs, best first.
+function Logic.PotionChoice(count)
+    local chosen = {}
+    for _, id in ipairs(Logic.MANA_POTIONS) do
+        local have = count(id)
+        if type(have) == "number" and have > 0 then chosen[#chosen + 1] = id end
+        if #chosen == Logic.POTION_BUTTONS then break end
+    end
+    return chosen
+end
+
+-- The toolbar (Mana button + potions, owner 2026-11-23: inside the window, not in the header) sits above the rows:
+-- a copy of the window geometry with the rows moved down by its height. height 0 = no toolbar.
+function Logic.WithToolbar(size, height)
+    local copy = {}
+    for key, value in pairs(size) do copy[key] = value end
+    copy.top = size.top + (height or 0)
+    return copy
 end

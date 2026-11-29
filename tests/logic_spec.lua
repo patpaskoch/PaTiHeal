@@ -503,3 +503,25 @@ describe("Logic.RowAttributes (resurrection on a dead member, nothing on an offl
         assert.equal("Heilende Welle", attributeMap(base)["spell1"])
     end)
 end)
+
+describe("Mana potions (owner 2026-11-23)", function()
+    it("best kinds first, only the ones you carry, at most three", function()
+        local Logic = load()
+        local bag = { [2455] = 4, [3827] = 2, [13443] = 1, [6149] = 0, [3385] = 7 }
+        local function count(id) return bag[id] end
+        assert.same({ 13443, 3827, 3385 }, Logic.PotionChoice(count))
+        bag = { [3385] = 2 }
+        assert.same({ 3385 }, Logic.PotionChoice(count)) -- one kind → one button
+        bag = { [3385] = 2, [2455] = 1 }
+        assert.same({ 3385, 2455 }, Logic.PotionChoice(count)) -- two kinds → two buttons
+        assert.same({}, Logic.PotionChoice(function() return nil end))
+    end)
+
+    it("the potion setting defaults to on and keeps a saved false", function()
+        local Logic = load()
+        assert.is_true(Logic.Migrate({}).showPotions)
+        assert.is_false(Logic.Migrate({ showPotions = false }).showPotions)
+        local db = Logic.RestoreDefaults(Logic.Migrate({ showPotions = false }))
+        assert.is_true(db.showPotions)
+    end)
+end)
