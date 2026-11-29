@@ -56,9 +56,10 @@ Fresh-Install-Test (PT-HEAL-001) werden sie ohnehin mitgeprüft.
   - Owner: auf der Ingame-Test-Seite „Geht“ (2026-11-07).
 - [x] PT-HEAL-015 Einstellungen öffnen (`/ph settings` und •••) und speichern
   - ✅ VERIFIED 2026-09-28
-- [x] PT-HEAL-016 Collapse/Expand über •••, Zustand bleibt nach `/reload`
+- ~~PT-HEAL-016 Collapse/Expand über •••, Zustand bleibt nach `/reload`~~
   - ✅ VERIFIED 2026-11-07
   - Owner: auf der Ingame-Test-Seite „Geht“ (2026-11-07).
+  - RETIRED 2026-11-29 – Owner: Einklappen/Ausklappen nicht mehr im •••-Menü, nur über den Pfeil oben rechts (seit 2026-11-25); geprüft durch PT-SUITE-170
 - [x] PT-HEAL-017 Test Mode `/ph test` zeigt Beispielrahmen; Klicks im Test Mode zaubern nichts
   - ✅ VERIFIED 2026-11-07
   - Owner: auf der Ingame-Test-Seite „Geht“ (2026-11-07).
