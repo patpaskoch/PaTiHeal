@@ -23,7 +23,7 @@ When the fight gets chaotic, every second matters. PaTiHeal keeps your party in 
 - **Resurrection:** Left-click dead party members outside combat (Priest and Shaman in this beta).
 - **Mana call:** Tell your group you need mana and trigger `/oom` with one click.
 - **Potions:** in the row at the top of the window, right of the Mana button, your two best kinds of mana potion
-  and your two best kinds of healing potion — one click drinks one.
+  and of healing potion, and your best rejuvenation potion — one click drinks one.
 - **Make it yours:** Themes, scaling, language, test mode, and an optional PaTiAlerts integration.
 
 ## Installation

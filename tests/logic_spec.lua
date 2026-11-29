@@ -521,16 +521,32 @@ describe("Potions (mana owner 2026-11-23, healing potions owner 2026-11-29)", fu
         local bag = { [118] = 5, [929] = 2, [858] = 3, [13444] = 9 }
         local function count(id) return bag[id] end
         assert.same({ 929, 858 }, Logic.PotionChoice(count, Logic.HEAL_POTIONS))
-        assert.equal(4, Logic.POTION_BUTTONS)
+    end)
+
+    it("rejuvenation potions: only the best one; five buttons in all", function()
+        local Logic = load()
+        local bag = { [2456] = 3, [18253] = 1 }
+        local function count(id) return bag[id] end
+        assert.same({ 18253 }, Logic.PotionChoice(count, Logic.REJUV_POTIONS, 1))
+        bag = { [2456] = 3 }
+        assert.same({ 2456 }, Logic.PotionChoice(count, Logic.REJUV_POTIONS, 1))
+        local total = 0
+        for _, group in ipairs(Logic.POTION_GROUPS) do total = total + group.max end
+        assert.equal(total, Logic.POTION_BUTTONS)
+        assert.equal(5, Logic.POTION_BUTTONS)
     end)
 
     it("both potion settings default to on and keep a saved false", function()
         local Logic = load()
         assert.is_true(Logic.Migrate({}).showPotions)
         assert.is_true(Logic.Migrate({}).showHealPotions)
+        assert.is_true(Logic.Migrate({}).showRejuvPotions)
+        assert.is_false(Logic.Migrate({ showRejuvPotions = false }).showRejuvPotions)
         assert.is_false(Logic.Migrate({ showPotions = false }).showPotions)
         assert.is_false(Logic.Migrate({ showHealPotions = false }).showHealPotions)
-        local db = Logic.RestoreDefaults(Logic.Migrate({ showPotions = false, showHealPotions = false }))
+        local db = Logic.RestoreDefaults(Logic.Migrate({ showPotions = false, showHealPotions = false,
+            showRejuvPotions = false }))
+        assert.is_true(db.showRejuvPotions)
         assert.is_true(db.showPotions)
         assert.is_true(db.showHealPotions)
     end)

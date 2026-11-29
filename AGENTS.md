@@ -32,10 +32,10 @@ Addon facts: `../../PaTiAdmin/docs/ARCHITECTURE.md` · open issues: `../../PaTiA
   (`updateLayout()`, out of combat). Collapse/Hide/Test Mode are disabled in combat.
 - Healer auras (own HoTs/shields on members, dispellable debuffs) are part of PaTiHeal. General aura/buff/proc watching
   lives in PaTiAuras. The two never depend on each other; duplicated spell data is accepted on purpose.
-- Potions (mana owner 2026-11-23, healing owner 2026-11-29, PaTiAdmin AGENTS.md §8): `Potions.lua`, four fixed
-  secure buttons `PaTiHealPotion1..4` (type "item", `item:<id>`) in the toolbar row inside the window, right of the
-  Mana button (owner 2026-11-23: not in the header): up to two mana potions, then up to two healing potions
-  (`Logic.POTION_KINDS`). Which potion each holds (`Logic.PotionChoice`, best first), and whether the
+- Potions (mana owner 2026-11-23, healing and rejuvenation owner 2026-11-29, PaTiAdmin AGENTS.md §8): `Potions.lua`,
+  five fixed secure buttons `PaTiHealPotion1..5` (type "item", `item:<id>`) in the toolbar row inside the window,
+  right of the Mana button (owner 2026-11-23: not in the header): up to two mana, two healing and one rejuvenation
+  potion (`Logic.POTION_GROUPS`); toolbar height 28 px so all five fit the row width. Which potion each holds (`Logic.PotionChoice`, best first), and whether the
   toolbar row is there (rows move down, `Logic.WithToolbar`), changes only in `updateLayout()` out of combat.
 - Secret values: every unit/aura value is checked with `isSecret` before a nil test or comparison (`Logic.ValueOr`, `Logic.Flag`).
 - Slash commands: `/ph`, `/patiheal` — alone = show/hide, settings, test, show, hide, lock, unlock, reset, spells, auras, debug, version.

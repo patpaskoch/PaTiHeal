@@ -1,6 +1,7 @@
 -- PaTiHeal: potion buttons in the toolbar row at the top of the window, right of the Mana button (owner
--- 2026-11-23; healing potions owner 2026-11-29). One button per kind of potion in your bags, the best first: at most
--- two kinds of mana potion, then — set a little apart — at most two kinds of healing potion. One kind → one button.
+-- 2026-11-23; healing and rejuvenation potions owner 2026-11-29). One button per kind of potion in your bags, the best
+-- first: at most two kinds of mana potion, then — each group set a little apart — at most two kinds of healing potion
+-- and the best rejuvenation potion (Logic.POTION_GROUPS). One kind → one button.
 -- A click drinks exactly that potion (one fixed SecureActionButtonTemplate each, type "item"; PaTiAdmin AGENTS.md §8
 -- exception).
 -- Which potion a button holds changes only out of combat; in combat only the counts and cooldown clocks repaint.
@@ -11,7 +12,9 @@ local Potions = {}
 ns.Potions = Potions
 
 local TEST = { { id = 13444, count = 3, kind = "MANA" }, { id = 13443, count = 5, kind = "MANA" },
-    { id = 13446, count = 4, kind = "HEAL" }, { id = 3928, count = 1, kind = "HEAL" } }
+    { id = 13446, count = 4, kind = "HEAL" }, { id = 3928, count = 1, kind = "HEAL" },
+    { id = 18253, count = 2, kind = "REJUV" } }
+local FALLBACK_NAME = { MANA = "POTION", HEAL = "HEAL_POTION", REJUV = "REJUV_POTION" } -- name not cached yet
 local app, pending = nil, false
 local buttons = {}
 local current = {} -- per button: the item ID it holds (as last applied), nil = hidden
@@ -73,7 +76,8 @@ local function makeButton(index)
     UI.SetTooltip(button, function()
         local id = current[index]
         if not id then return nil end
-        local lines = { itemName(id) or (kinds[index] == "HEAL" and L.HEAL_POTION or L.POTION), L.POTION_COUNT:format(shownCount(index, id)) }
+        local name = itemName(id) or L[FALLBACK_NAME[kinds[index]] or "POTION"]
+        local lines = { name, L.POTION_COUNT:format(shownCount(index, id)) }
         lines[#lines + 1] = app.testMode() and L.POTION_TEST or L.POTION_TIP
         if InCombatLockdown() then lines[#lines + 1] = L.POTION_COMBAT end
         return lines
@@ -121,17 +125,20 @@ function Potions.Apply()
         for _, id in ipairs(list) do ids[#ids + 1] = id; kindOf[#ids] = kind end
     end
     if not db.collapsed then
-        local showMana, showHeal = db.showPotions and app.hasMana(), db.showHealPotions
-        if app.testMode() then
-            for _, fake in ipairs(TEST) do
-                if (fake.kind == "MANA" and showMana) or (fake.kind == "HEAL" and showHeal) then add(fake.kind, { fake.id }) end
+        for _, group in ipairs(Logic.POTION_GROUPS) do
+            -- Mana potions only for a character with mana; healing and rejuvenation potions for everyone.
+            if db[group.setting] and (group.kind ~= "MANA" or app.hasMana()) then
+                if app.testMode() then
+                    for _, fake in ipairs(TEST) do
+                        if fake.kind == group.kind then add(fake.kind, { fake.id }) end
+                    end
+                else
+                    add(group.kind, Logic.PotionChoice(itemCount, group.list, group.max))
+                end
             end
-        else
-            if showMana then add("MANA", Logic.PotionChoice(itemCount, Logic.MANA_POTIONS)) end
-            if showHeal then add("HEAL", Logic.PotionChoice(itemCount, Logic.HEAL_POTIONS)) end
         end
     end
-    -- Left to right: Mana button, the best mana potions, then (a little apart) the best healing potions.
+    -- Left to right: Mana button, the best mana potions, then (each group a little apart) healing, rejuvenation.
     local previous, previousKind = app.manaButton(), "MANA"
     for index = 1, Logic.POTION_BUTTONS do
         local button, id = buttons[index], ids[index]

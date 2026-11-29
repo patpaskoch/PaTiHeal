@@ -5,6 +5,9 @@ History before this file: `git log`.
 
 ## [Unreleased]
 ### Added
+- Rejuvenation potions (owner 2026-11-29): right of the healing potions, set a little apart, the best rejuvenation
+  potion in your bags (Major before Minor). Setting "Show rejuvenation potions next to the Mana button". To fit the
+  row, the Mana button and the potion buttons are now 28 px instead of 32 px tall.
 - Healing potions (owner 2026-11-29): right of the mana potions, set a little apart, one button per kind of healing
   potion in your bags, the best first, at most two. Same rules as the mana potions (a click drinks exactly that
   potion; changes only out of combat). Setting "Show healing potions next to the Mana button".
@@ -14,7 +17,7 @@ History before this file: `git log`.
   combat stays grey until combat ends. Setting "Show mana potions next to the Mana button".
 ### Changed
 - The Mana button moved from the header into that toolbar row inside the window (owner 2026-11-23); the rows start
-  below it. It now shows a speech-bubble icon and the word "Mana", as tall as the potion buttons (32 px).
+  below it. It now shows a speech-bubble icon and the word "Mana", as tall as the potion buttons (28 px since 2026-11-29).
 - You as the heal target no longer get a second row (owner 2026-11-07): your own row is already there. Out of combat
   the target row stays hidden while you target yourself. In combat WoW decides alone and cannot tell you apart from a
   friend, so there the row shows as before.

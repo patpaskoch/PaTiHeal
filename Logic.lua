@@ -108,6 +108,7 @@ function Logic.Migrate(db)
     if type(db.showPotions) ~= "boolean" then db.showPotions = true end
     -- Healing potion buttons (owner 2026-11-29, no schema step: new key only).
     if type(db.showHealPotions) ~= "boolean" then db.showHealPotions = true end
+    if type(db.showRejuvPotions) ~= "boolean" then db.showRejuvPotions = true end
     return db
 end
 
@@ -127,6 +128,7 @@ function Logic.RestoreDefaults(db)
     db.manaLanguage = "en"
     db.showPotions = true
     db.showHealPotions = true
+    db.showRejuvPotions = true
     db.locked = false
     db.language = "auto"
     return db
@@ -339,21 +341,29 @@ function Logic.RowAttributes(attributes, state, rezName)
     return result
 end
 
--- Potions (owner 2026-11-23, healing potions owner 2026-11-29): next to the Mana button one button per kind of potion
--- in your bags, the best first — at most two kinds of mana potion, then at most two kinds of healing potion.
+-- Potions (owner 2026-11-23, healing and rejuvenation potions owner 2026-11-29): next to the Mana button one button
+-- per kind of potion in your bags, the best first — at most two kinds of mana potion, two of healing potion and one
+-- rejuvenation potion (health and mana; only two kinds exist).
 -- Item IDs (WoW Classic data), best first: Major, Superior, Greater, (plain), Lesser, Minor.
 Logic.MANA_POTIONS = { 13444, 13443, 6149, 3827, 3385, 2455 }
 Logic.HEAL_POTIONS = { 13446, 3928, 1710, 929, 858, 118 }
-Logic.POTION_KINDS = 2 -- per group (owner 2026-11-29: only the two best kinds)
-Logic.POTION_BUTTONS = 2 * Logic.POTION_KINDS
+Logic.REJUV_POTIONS = { 18253, 2456 } -- Major, Minor Rejuvenation Potion
+Logic.POTION_KINDS = 2 -- default per group (owner 2026-11-29: only the two best kinds)
+-- The groups left to right: kind, item list, how many kinds at most, the setting that switches it.
+Logic.POTION_GROUPS = {
+    { kind = "MANA", list = Logic.MANA_POTIONS, max = 2, setting = "showPotions" },
+    { kind = "HEAL", list = Logic.HEAL_POTIONS, max = 2, setting = "showHealPotions" },
+    { kind = "REJUV", list = Logic.REJUV_POTIONS, max = 1, setting = "showRejuvPotions" },
+}
+Logic.POTION_BUTTONS = 5 -- the sum of the groups' max
 
--- count(id) → how many you carry (0 = none). Returns up to POTION_KINDS item IDs of `list`, best first.
-function Logic.PotionChoice(count, list)
-    local chosen = {}
+-- count(id) → how many you carry (0 = none). Returns up to `max` (default POTION_KINDS) IDs of `list`, best first.
+function Logic.PotionChoice(count, list, max)
+    local chosen, limit = {}, max or Logic.POTION_KINDS
     for _, id in ipairs(list or Logic.MANA_POTIONS) do
         local have = count(id)
         if type(have) == "number" and have > 0 then chosen[#chosen + 1] = id end
-        if #chosen == Logic.POTION_KINDS then break end
+        if #chosen == limit then break end
     end
     return chosen
 end

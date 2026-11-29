@@ -438,6 +438,9 @@ Neu 2026-10-02: ein fester Secure-Balken für dein aktuelles Ziel direkt über d
 - [ ] PT-HEAL-193 Einstellungen → „Heiltränke neben dem Mana-Knopf zeigen“ aus: keine Heiltrank-Symbole, die Manatränke bleiben; wieder an: da; bleibt nach `/reload`. Nur Heiltränke an (Manatränke aus): die Heiltränke stehen direkt neben dem Mana-Knopf
 - [ ] PT-HEAL-194 `/ph test`: zwei Beispiel-Manatränke (3 und 5) und daneben zwei Beispiel-Heiltränke (4 und 1); ein Klick trinkt nichts
 - [ ] PT-HEAL-195 Maus über ein Heiltrank-Symbol, dessen Name WoW noch nicht kennt (gleich nach dem Einloggen): Tooltip zeigt „Heiltrank“ statt „Manatrank“
+- [ ] PT-HEAL-196 Mit einem Verjüngungstrank in den Taschen (z. B. Schwacher Verjüngungstrank): ganz rechts, mit etwas Abstand nach den Heiltränken, ein Verjüngungstrank-Symbol mit deiner Anzahl; mit Schwachem und Großem nur der Große; Klick trinkt genau diesen Trank
+- [ ] PT-HEAL-197 Leiste voll (2 Mana-, 2 Heil-, 1 Verjüngungstrank): alle Knöpfe gleich hoch (etwas kleiner als vorher), Mana-Knopf mit Sprechblase und „Mana“ nicht abgeschnitten, nichts ragt rechts aus dem Fenster; auch auf Englisch
+- [ ] PT-HEAL-198 Einstellungen → „Verjüngungstränke neben dem Mana-Knopf zeigen“ aus: kein Verjüngungstrank-Symbol, die anderen bleiben; wieder an: da; bleibt nach `/reload`
 
 ## Unabhängigkeit
 
