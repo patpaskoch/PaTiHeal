@@ -5,6 +5,17 @@ local L = ns.Locales.enUS or {}
 ns.Locales.enUS = L
 
 L.CLICK_CASTING = "Click Casting"
+L.BUTTON4 = "Mouse Button 4"
+L.BUTTON5 = "Mouse Button 5"
+L.BIND_MOUSE_BUTTON = "Mouse button"
+L.BIND_MODIFIER = "Modifier"
+L.BIND_SPELL_RANK = "Spell / rank"
+L.BIND_MOD_NONE = "None"
+L.BIND_MOD_SHIFT = "Shift"
+L.BIND_MOD_CTRL = "Ctrl"
+L.BIND_MOD_ALT = "Alt"
+L.BIND_EDITOR_TITLE = "Your bindings"
+L.BIND_EDITOR_HELP = "Choose a button and modifier, then a spell and rank. To clear that combination, select None in the spell menu. Existing assignments are saved per character."
 L.LEFT = "Left Click"
 L.RIGHT = "Right Click"
 L.MIDDLE = "Middle Click"

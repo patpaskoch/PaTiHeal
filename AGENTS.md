@@ -27,7 +27,8 @@ Addon facts: `../../PaTiAdmin/docs/ARCHITECTURE.md` · open issues: `../../PaTiA
   PLAYER_REGEN_DISABLED (last moment before the lockdown) it follows the driver again, which cannot tell you apart —
   otherwise a switch to a friend in combat would leave the row hidden.
 - Secure / combat-sensitive: `PaTiHealUnit1..5` (SecureUnitButtonTemplate). Attributes only via `applyBindings()`,
-  which writes the complete list from `Logic.ClickAttributes` out of combat. Row visibility: `RegisterUnitWatch`;
+  which writes the complete list from `Logic.ClickAttributes` out of combat. Five mouse buttons × four modifier choices (20 fixed keys in schema 2);
+  settings choose a combination then edit its spell/rank. Row visibility: `RegisterUnitWatch`;
   window height = rows up to the last present member (`Logic.RowCount`)
   (`updateLayout()`, out of combat). Collapse/Hide/Test Mode are disabled in combat.
 - Fixed dispel buttons: one secure left-click spell per type, configured out of combat. Managed AuraContainer slots

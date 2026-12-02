@@ -5,6 +5,8 @@ History before this file: `git log`.
 
 ## [Unreleased]
 ### Added
+- Freely select a mouse button (1–5) and optional Shift, Ctrl or Alt modifier, then the spell and rank.
+  The compact editor replaces the nine fixed rows; all old bindings and ranks remain unchanged.
 - Fixed clickable poison, disease, magic and curse slots beside each member's bars (only learned cleanses).
   Blizzard-managed aura slots render debuffs by type; readable-data fallback and manual Forever tests are required.
   Existing healing bindings remain unchanged.

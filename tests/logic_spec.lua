@@ -76,6 +76,46 @@ describe("Logic.ClickAttributes", function()
     end)
 end)
 
+describe("Five mouse buttons with selectable modifiers", function()
+    it("writes all 20 unique combinations and clears unused attributes", function()
+        local Logic = load()
+        assert.equal(20, #Logic.BINDINGS)
+        local map, names = attributeMap(Logic.ClickAttributes({
+            BUTTON4 = "Heal", BUTTON5 = "Cleanse", SHIFT_BUTTON4 = "Fast Heal",
+            CTRL_MIDDLE = "Shield", ALT_BUTTON5 = "Cure",
+        }))
+        assert.equal("Heal", map.spell4)
+        assert.equal("Cleanse", map.spell5)
+        assert.equal("Fast Heal", map["shift-spell4"])
+        assert.equal("Shield", map["ctrl-spell3"])
+        assert.equal("Cure", map["alt-spell5"])
+        assert.equal("spell", map["alt-type5"])
+        local seen = {}
+        for _, name in ipairs(names) do
+            assert.is_nil(seen[name])
+            seen[name] = true
+        end
+        assert.is_true(seen["ctrl-spell5"])
+        assert.is_nil(map["ctrl-spell5"])
+        local cleared = attributeMap(Logic.ClickAttributes({}))
+        assert.is_nil(cleared.spell4)
+        assert.is_nil(cleared["alt-type5"])
+    end)
+
+    it("preserves old and new assignments and resolves their ranks", function()
+        local Logic = load()
+        local db = Logic.Migrate({ schema = 2, bindings = { LEFT = 331, BUTTON4 = 331, ALT_BUTTON5 = 526 },
+            bindingRanks = { BUTTON4 = 2 } })
+        assert.same({ LEFT = 331, BUTTON4 = 331, ALT_BUTTON5 = 526 }, db.bindings)
+        assert.same({ BUTTON4 = 2 }, db.bindingRanks)
+        local names = Logic.SpellNames(db.bindings, db.bindingRanks,
+            function(id, rank) return tostring(id) .. ":" .. tostring(rank or 0) end)
+        assert.equal("331:2", names.BUTTON4)
+        assert.equal("526:0", names.ALT_BUTTON5)
+        assert.equal("331:0", names.LEFT)
+    end)
+end)
+
 describe("Logic.SpellNames", function()
     it("keeps only spells the resolver can cast", function()
         local names = load().SpellNames({ LEFT = 331, RIGHT = 999 }, {}, function(id) return id == 331 and "Heilende Welle" or nil end)

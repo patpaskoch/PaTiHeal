@@ -5,6 +5,17 @@ local L = ns.Locales.deDE or {}
 ns.Locales.deDE = L
 
 L.CLICK_CASTING = "Klickzauber"
+L.BUTTON4 = "Maustaste 4"
+L.BUTTON5 = "Maustaste 5"
+L.BIND_MOUSE_BUTTON = "Maustaste"
+L.BIND_MODIFIER = "Modifikator"
+L.BIND_SPELL_RANK = "Zauber / Rang"
+L.BIND_MOD_NONE = "Ohne"
+L.BIND_MOD_SHIFT = "Shift"
+L.BIND_MOD_CTRL = "Strg"
+L.BIND_MOD_ALT = "Alt"
+L.BIND_EDITOR_TITLE = "Deine Belegung"
+L.BIND_EDITOR_HELP = "Wähle die Maustaste und den Modifikator, dann Zauber und Rang. Zum Löschen wähle im Zaubermenü „Kein Zauber“. Belegungen bleiben pro Charakter gespeichert."
 L.LEFT = "Linksklick"
 L.RIGHT = "Rechtsklick"
 L.MIDDLE = "Mittelklick"

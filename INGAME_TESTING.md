@@ -259,6 +259,13 @@ Jeweils: erscheint nur bei eigenem Cast, Timer, Aufladungen (falls vorhanden), v
 - [ ] PT-HEAL-086 Einstellung „rechts vom Lebensbalken“ / „unter dem Lebensbalken“ wirkt
 - [ ] PT-HEAL-087 Einzelne Auren abschaltbar; Timer- und Aufladungs-Schalter wirken
 
+- [ ] PT-HEAL-203 Klickbelegung: Maustaste 4 und 5 einzeln und mit Shift/Strg/Alt auswählen, Zauber und Rang wählen;
+  auf Gruppen- und Zielrahmen im und außerhalb des Kampfes genau diesen Zauber wirken, ohne Zielwechsel.
+- [ ] PT-HEAL-204 Alte Belegungen nach Update unverändert; eine neue Belegung ändern/löschen, danach `/reload`;
+  kein alter Zauber beim gelöschten Klick. Testmodus und Offline-Regel gelten auch für Taste 4/5.
+- [ ] PT-HEAL-205 Deutsche und englische Klickbelegung: Taste/Modifikator wechseln, Zauberfeld zeigt den richtigen
+  Zauber und Rang; kein Überschreiben anderer Kombinationen, Dropdowns passen auf den Bildschirm.
+
 ## Dispels
 
 - [ ] PT-HEAL-090 Bannbarer Debuff erscheint als kleines Icon am Mitglied

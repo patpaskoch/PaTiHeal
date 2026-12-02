@@ -3,18 +3,22 @@ local _, ns = ...
 local Logic = {}
 ns.Logic = Logic
 
--- The click combinations offered in the settings, in display order. `key` is the DB key and the L key.
-Logic.BINDINGS = {
-    { key = "LEFT", modifier = "", button = 1 },
-    { key = "RIGHT", modifier = "", button = 2 },
-    { key = "MIDDLE", modifier = "", button = 3 },
-    { key = "SHIFT_LEFT", modifier = "shift-", button = 1 },
-    { key = "SHIFT_RIGHT", modifier = "shift-", button = 2 },
-    { key = "CTRL_LEFT", modifier = "ctrl-", button = 1 },
-    { key = "CTRL_RIGHT", modifier = "ctrl-", button = 2 },
-    { key = "ALT_LEFT", modifier = "alt-", button = 1 },
-    { key = "ALT_RIGHT", modifier = "alt-", button = 2 },
+-- Every selectable mouse/modifier combination. Existing DB keys stay unchanged.
+Logic.MOUSE_BUTTONS = { "LEFT", "RIGHT", "MIDDLE", "BUTTON4", "BUTTON5" }
+Logic.MODIFIERS = {
+    { key = "NONE", prefix = "", attribute = "" },
+    { key = "SHIFT", prefix = "SHIFT_", attribute = "shift-" },
+    { key = "CTRL", prefix = "CTRL_", attribute = "ctrl-" },
+    { key = "ALT", prefix = "ALT_", attribute = "alt-" },
 }
+Logic.BINDINGS = {}
+for _, modifier in ipairs(Logic.MODIFIERS) do
+    for button, key in ipairs(Logic.MOUSE_BUTTONS) do
+        Logic.BINDINGS[#Logic.BINDINGS + 1] = {
+            key = modifier.prefix .. key, modifier = modifier.attribute, button = button,
+        }
+    end
+end
 
 -- Attributes written by PaTiHeal <= 0.6.0 that are not part of BINDINGS.
 local LEGACY_ATTRIBUTES = { "type", "spell", "shift-spell", "ctrl-spell", "alt-spell" }

@@ -16,7 +16,7 @@ When the fight gets chaotic, every second matters. PaTiHeal keeps your party in 
 
 ## Features
 
-- **Flexible Click-Healing:** Assign your own spells and ranks to nine mouse-click and modifier combinations.
+- **Flexible Click-Healing:** Choose any of five mouse buttons and an optional Shift, Ctrl or Alt modifier (20 combinations), then a spell and rank.
 - **Decursive-style dispelling:** Fixed type buttons beside both bars; click the matching learned cleanse.
   Blizzard-managed aura slots show active debuff icons when the client supports them.
 - **Party & target frames:** Health, mana, tank highlight, and a separate friendly target.
@@ -46,7 +46,7 @@ When the fight gets chaotic, every second matters. PaTiHeal keeps your party in 
 ## Settings
 
 `/ph settings` or ••• → Settings:
-- **Click casting:** a spell and rank per click combination; dispel spells are in the same list (click dispel)
+- **Click casting:** choose the mouse button and modifier, then its spell and rank; clear it with None in the spell menu
 - **HoTs & shields:** each aura on/off, timers, charges, position (right of or below the health bar)
 - **Mana call:** Mana button on/off; when it lights up (never, below 20/30/40/50 % mana); message language (English or interface language)
 - **General:** language, scale (applied after combat if changed in combat), window lock, dispellable debuffs on/off
