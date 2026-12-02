@@ -13,10 +13,10 @@ ns.HealProfiles.SHAMAN = {
         { key = "EARTH_SHIELD", spellID = 974, showCount = true }, -- charges
         { key = "RIPTIDE", spellID = 61295 },
     },
-    -- Offered in the click-casting spell list (click dispel). `types` = what the spell removes, for /ph auras.
-    -- Which debuffs are shown is decided by WoW's own filter (HARMFUL|RAID), not by this list.
+    -- Offered in the click-casting list and fixed type slots. IDs/capabilities need confirmation via /ph auras.
+    -- Blizzard filters the displayed auras; each button has a fixed learned spell.
     dispels = {
-        { spellID = 526, types = { "Poison", "Disease" } },           -- Cure Toxins / Cure Poison
+        { spellID = 526, types = { "Poison" } },                      -- Cure Poison (Forever)
         { spellID = 2870, types = { "Disease" } },                    -- Cure Disease (classic)
         { spellID = 51886, types = { "Poison", "Disease", "Curse" } }, -- Cleanse Spirit
     },

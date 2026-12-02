@@ -30,6 +30,9 @@ Addon facts: `../../PaTiAdmin/docs/ARCHITECTURE.md` · open issues: `../../PaTiA
   which writes the complete list from `Logic.ClickAttributes` out of combat. Row visibility: `RegisterUnitWatch`;
   window height = rows up to the last present member (`Logic.RowCount`)
   (`updateLayout()`, out of combat). Collapse/Hide/Test Mode are disabled in combat.
+- Fixed dispel buttons: one secure left-click spell per type, configured out of combat. Managed AuraContainer slots
+  (`includeDispelTypes`, Forever UI export build 71139) own the active icons, never read their state; readable fallback
+  and PaTiAlerts remain in Dispels.lua. `/ph debug` reports managed initialization. In-game verification pending.
 - Healer auras (own HoTs/shields on members, dispellable debuffs) are part of PaTiHeal. General aura/buff/proc watching
   lives in PaTiAuras. The two never depend on each other; duplicated spell data is accepted on purpose.
 - Potions (mana owner 2026-11-23, healing and rejuvenation owner 2026-11-29, PaTiAdmin AGENTS.md §8): `Potions.lua`,

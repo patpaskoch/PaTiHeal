@@ -445,10 +445,10 @@ describe("Mana call (owner 2026-10-14)", function()
     end)
 end)
 
-describe("Logic.DispelClicks (click the debuff icons, owner 2026-10-16)", function()
+describe("Logic.DispelSpells (fixed type slots)", function()
     local PRIEST = { { spellID = 527, types = { "Magic" } }, { spellID = 528, types = { "Disease" } },
         { spellID = 552, types = { "Disease" } } }
-    local SHAMAN = { { spellID = 526, types = { "Poison", "Disease" } }, { spellID = 2870, types = { "Disease" } },
+    local SHAMAN = { { spellID = 526, types = { "Poison" } }, { spellID = 2870, types = { "Disease" } },
         { spellID = 51886, types = { "Poison", "Disease", "Curse" } } }
     local function knows(...)
         local set = {}
@@ -456,23 +456,26 @@ describe("Logic.DispelClicks (click the debuff icons, owner 2026-10-16)", functi
         return function(id) return set[id] == true end
     end
 
-    it("priest: Dispel Magic left, the better disease cure right", function()
+    it("assigns the priest's learned magic and best disease spells", function()
         local Logic = load()
-        assert.same({ left = 527, right = 552 }, Logic.DispelClicks(PRIEST, knows(527, 528, 552)))
-        assert.same({ left = 527, right = 528 }, Logic.DispelClicks(PRIEST, knows(527, 528)))
-        assert.same({ left = 528 }, Logic.DispelClicks(PRIEST, knows(528)))
+        assert.same({ Magic = 527, Disease = 552 }, Logic.DispelSpells(PRIEST, knows(527, 528, 552)))
+        assert.same({ Magic = 527, Disease = 528 }, Logic.DispelSpells(PRIEST, knows(527, 528)))
+        assert.same({ Disease = 528 }, Logic.DispelSpells(PRIEST, knows(528)))
     end)
 
-    it("shaman: the widest dispel left, nothing right when it adds no type", function()
+    it("assigns distinct shaman poison and disease slots only when learned", function()
         local Logic = load()
-        assert.same({ left = 51886 }, Logic.DispelClicks(SHAMAN, knows(526, 2870, 51886)))
-        assert.same({ left = 526 }, Logic.DispelClicks(SHAMAN, knows(526, 2870)))
+        assert.same({ Poison = 526 }, Logic.DispelSpells(SHAMAN, knows(526)))
+        assert.same({ Poison = 526, Disease = 2870 }, Logic.DispelSpells(SHAMAN, knows(526, 2870)))
+        assert.same({ Poison = 526, Disease = 2870, Curse = 51886 },
+            Logic.DispelSpells(SHAMAN, knows(526, 2870, 51886)))
+        assert.same({ Poison = 51886, Disease = 51886, Curse = 51886 }, Logic.DispelSpells(SHAMAN, knows(51886)))
     end)
 
     it("no known dispel or no profile: no click", function()
         local Logic = load()
-        assert.same({}, Logic.DispelClicks(PRIEST, knows()))
-        assert.same({}, Logic.DispelClicks(nil, knows(527)))
+        assert.same({}, Logic.DispelSpells(PRIEST, knows()))
+        assert.same({}, Logic.DispelSpells(nil, knows(527)))
     end)
 end)
 

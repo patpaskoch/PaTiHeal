@@ -294,32 +294,20 @@ end
 
 -- Click dispel on the debuff icons (owner 2026-10-16) -------------------------------------------------------------
 
--- Which dispel a click on a frame's debuff icons casts. The spell of a secure button may change only out of combat, so
--- it cannot follow the debuff type: left click = the known dispel that removes the most types (ties: profile order),
--- right click = the known one that adds the most types the left one does not remove (ties: the later entry — the
--- better version is listed after the basic one, e.g. Abolish after Cure Disease). dispels: profile.dispels.
--- Returns { left = spellID | nil, right = spellID | nil }.
-function Logic.DispelClicks(dispels, isKnown)
-    local known = {}
+-- Fixed slot per dispel type. Prefer a dedicated spell; for equal coverage the later profile entry wins
+-- (e.g. Abolish Disease after Cure Disease). Only learned spells are eligible.
+function Logic.DispelSpells(dispels, isKnown)
+    local chosen, coverage = {}, {}
     for _, dispel in ipairs(dispels or {}) do
-        if isKnown(dispel.spellID) then known[#known + 1] = dispel end
-    end
-    local left
-    for _, dispel in ipairs(known) do
-        if not left or #dispel.types > #left.types then left = dispel end
-    end
-    if not left then return {} end
-    local covered = {}
-    for _, kind in ipairs(left.types) do covered[kind] = true end
-    local right, best = nil, 0
-    for _, dispel in ipairs(known) do
-        local added = 0
-        for _, kind in ipairs(dispel.types) do
-            if not covered[kind] then added = added + 1 end
+        if isKnown(dispel.spellID) then
+            for _, kind in ipairs(dispel.types) do
+                if not coverage[kind] or #dispel.types <= coverage[kind] then
+                    chosen[kind], coverage[kind] = dispel.spellID, #dispel.types
+                end
+            end
         end
-        if dispel ~= left and added > 0 and added >= best then right, best = dispel, added end
     end
-    return { left = left.spellID, right = right and right.spellID }
+    return chosen
 end
 
 -- A dead member's plain left click casts the resurrection spell instead of the binding (owner 2026-10-17: "when

@@ -17,7 +17,8 @@ When the fight gets chaotic, every second matters. PaTiHeal keeps your party in 
 ## Features
 
 - **Flexible Click-Healing:** Assign your own spells and ranks to nine mouse-click and modifier combinations.
-- **Decursive-style dispelling:** Spot removable debuffs and click their icons to cleanse.
+- **Decursive-style dispelling:** Fixed type buttons beside both bars; click the matching learned cleanse.
+  Blizzard-managed aura slots show active debuff icons when the client supports them.
 - **Party & target frames:** Health, mana, tank highlight, and a separate friendly target.
 - **HoTs & shields:** Track your own effects, charges, and remaining durations.
 - **Resurrection:** Left-click dead party members outside combat (Priest and Shaman in this beta).
@@ -86,7 +87,9 @@ Click-casting changes made in combat apply after combat.
 ## Known limitations
 
 - HoT/shield and dispel spell IDs are not yet confirmed in the Forever client — `/ph auras` shows what it knows.
-- Not yet tested in game: rank choice, dispel icons, HoTs & shields, click dispel.
+- Not yet tested in game: rank choice, managed dispel icons and their secure clicks in combat, HoTs & shields.
+- If the managed aura API is unavailable, the icons fall back to readable aura data; secret auras cannot be detected by addon Lua.
+  PaTiAlerts also relies on readable aura data.
 - Party only (no raid frames).
 - The mana message text is fixed per language (not editable yet). Whether WoW Forever lets addons send chat from a
   click in combat and whether your own mana is readable in combat is not confirmed yet.
