@@ -392,7 +392,8 @@ local function paintDispels(row, state)
         local spell, debuff = dispelClick[kind], debuffs[kind]
         local active = debuff and (testMode or spell)
         if active then count = count + 1 end
-        local fallback = active and (testMode or not row.dispelManaged)
+        -- Readable debuffs are always drawn; a working managed slot lies above and covers them.
+        local fallback = active
         local texture = fallback and debuff.icon or (spell and spell.icon)
         row.dispelButtons[kind]:SetAura(texture, fallback and "ACTIVE" or "MISSING", nil, Dispels.Color(kind))
     end

@@ -16,7 +16,8 @@ ns.HealProfiles.SHAMAN = {
     -- Offered in the click-casting list and fixed type slots. IDs/capabilities need confirmation via /ph auras.
     -- Blizzard filters the displayed auras; each button has a fixed learned spell.
     dispels = {
-        { spellID = 526, types = { "Poison" } },                      -- Cure Poison (Forever)
+        { spellID = 526, types = { "Poison", "Disease" } },           -- Cure Toxins (WotLK) / Cure Poison; with
+                                                                      -- 2870 known, Disease goes to 2870
         { spellID = 2870, types = { "Disease" } },                    -- Cure Disease (classic)
         { spellID = 51886, types = { "Poison", "Disease", "Curse" } }, -- Cleanse Spirit
     },

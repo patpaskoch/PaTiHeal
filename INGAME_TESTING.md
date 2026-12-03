@@ -293,6 +293,10 @@ Jeweils: erscheint nur bei eigenem Cast, Timer, Aufladungen (falls vorhanden), v
 - [ ] PT-HEAL-201 Priester: Magie- und Krankheits-Slot; Testmodus ohne Cast; HoTs rechts/unten überlappen nicht;
   nach Tank-Umsortierung und Zielwechsel folgt die Aura-Anzeige der Unit. Schalter im Kampf erst danach wirksam.
 - [ ] PT-HEAL-202 Offline/tot außerhalb des Kampfes: keine Dispel-Klicks; nach Wiederverbindung funktionieren sie wieder.
+- [ ] PT-HEAL-206 Im Kampf Linksklick genau auf ein **aktives** (von Blizzard gezeichnetes) Debuff-Symbol: der Zauber wird
+  gewirkt, kein Aura-Tooltip statt Klick. Schlägt das fehl: das Symbol fängt den Klick ab (Review M1, Ebenen tauschen).
+- [ ] PT-HEAL-207 Schamane, der nur Gift heilen (526) kennt: Gift- **und** Krankheits-Symbol werden angeboten; mit Krankheit
+  heilen (2870) wirkt das Krankheits-Symbol 2870.
 
 ## Heal-Ziel (Target-Balken)
 

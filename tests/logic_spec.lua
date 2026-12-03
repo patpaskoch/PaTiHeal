@@ -488,7 +488,7 @@ end)
 describe("Logic.DispelSpells (fixed type slots)", function()
     local PRIEST = { { spellID = 527, types = { "Magic" } }, { spellID = 528, types = { "Disease" } },
         { spellID = 552, types = { "Disease" } } }
-    local SHAMAN = { { spellID = 526, types = { "Poison" } }, { spellID = 2870, types = { "Disease" } },
+    local SHAMAN = { { spellID = 526, types = { "Poison", "Disease" } }, { spellID = 2870, types = { "Disease" } },
         { spellID = 51886, types = { "Poison", "Disease", "Curse" } } }
     local function knows(...)
         local set = {}
@@ -505,11 +505,31 @@ describe("Logic.DispelSpells (fixed type slots)", function()
 
     it("assigns distinct shaman poison and disease slots only when learned", function()
         local Logic = load()
-        assert.same({ Poison = 526 }, Logic.DispelSpells(SHAMAN, knows(526)))
+        -- 526 alone (Cure Toxins as in WotLK) keeps both types; with 2870 the types are split
+        assert.same({ Poison = 526, Disease = 526 }, Logic.DispelSpells(SHAMAN, knows(526)))
         assert.same({ Poison = 526, Disease = 2870 }, Logic.DispelSpells(SHAMAN, knows(526, 2870)))
         assert.same({ Poison = 526, Disease = 2870, Curse = 51886 },
             Logic.DispelSpells(SHAMAN, knows(526, 2870, 51886)))
         assert.same({ Poison = 51886, Disease = 51886, Curse = 51886 }, Logic.DispelSpells(SHAMAN, knows(51886)))
+    end)
+
+    it("the real profiles map every dispel spell to known types", function()
+        local Logic = load()
+        local ns = { HealProfiles = {} }
+        for _, class in ipairs({ "Shaman", "Priest" }) do
+            local chunk = assert(loadfile("Profiles/" .. class .. ".lua"))
+            chunk("PaTiHeal", ns)
+        end
+        local valid = { Magic = true, Curse = true, Disease = true, Poison = true }
+        for _, profile in pairs(ns.HealProfiles) do
+            for _, entry in ipairs(profile.dispels or {}) do
+                assert.equal("number", type(entry.spellID))
+                for _, kind in ipairs(entry.types) do assert.is_true(valid[kind], kind) end
+            end
+        end
+        local shaman = ns.HealProfiles.SHAMAN.dispels
+        assert.same({ Poison = 526, Disease = 526 }, Logic.DispelSpells(shaman, knows(526)))
+        assert.same({ Poison = 526, Disease = 2870 }, Logic.DispelSpells(shaman, knows(526, 2870)))
     end)
 
     it("no known dispel or no profile: no click", function()
