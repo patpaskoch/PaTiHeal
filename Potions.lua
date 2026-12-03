@@ -25,7 +25,7 @@ local function isSecret(value) return issecretvalue ~= nil and issecretvalue(val
 -- Item API adapters (C_Item / C_Container when the client has them, classic globals otherwise) -------------------
 
 local function itemCount(id)
-    local fn = (C_Item and C_Item.GetItemCount) or GetItemCount
+    local fn = (C_Item and C_Item.GetItemCount) or _G.GetItemCount
     if not fn then return 0 end
     local ok, count = pcall(fn, id)
     if not ok or isSecret(count) or type(count) ~= "number" then return 0 end
@@ -34,18 +34,18 @@ end
 
 local function itemIcon(id)
     if C_Item and C_Item.GetItemIconByID then return C_Item.GetItemIconByID(id) end
-    if GetItemIcon then return GetItemIcon(id) end
+    if _G.GetItemIcon then return _G.GetItemIcon(id) end
     return nil
 end
 
 local function itemName(id)
-    local fn = (C_Item and C_Item.GetItemNameByID) or GetItemInfo
+    local fn = (C_Item and C_Item.GetItemNameByID) or _G.GetItemInfo
     local name = fn and fn(id)
     return type(name) == "string" and name or nil -- not in the item cache yet: nil
 end
 
 local function itemCooldown(id)
-    local fn = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+    local fn = (_G.C_Container and _G.C_Container.GetItemCooldown) or _G.GetItemCooldown
     if not fn then return nil end
     local ok, start, duration, enabled = pcall(fn, id)
     if not ok or isSecret(start) or isSecret(duration) then return nil end

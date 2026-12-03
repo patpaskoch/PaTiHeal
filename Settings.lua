@@ -20,20 +20,21 @@ local EDIT_WIDTH, ICON = 128, 18
 
 -- One binding row: [icon][spell name or ID ……][▾][rank ▾] — PaTiShared's spell field (owner 2026-10-07:
 -- type, drag from the spellbook or pick, as in PaTiRota and PaTiAuras). The rank is active only for several ranks.
-local function bindingControls(key)
+local function bindingControls(getKey, onChanged)
     local holder = CreateFrame("Frame", nil, modal)
     local changed = function()
         if InCombatLockdown() then say("APPLY_AFTER_COMBAT") end
         applyBindings()
+        onChanged()
     end
     local icon = holder:CreateTexture(nil, "ARTWORK")
     icon:SetSize(ICON, ICON)
     icon:SetPoint("LEFT")
     local field = UI.CreateSpellField(holder, {
         width = EDIT_WIDTH,
-        get = function() return DB.bindings[key] or 0 end,
+        get = function() return DB.bindings[getKey()] or 0 end,
         set = function(id)
-            DB.bindings[key] = id ~= 0 and id or nil
+            DB.bindings[getKey()] = id ~= 0 and id or nil
             icon:SetTexture(id ~= 0 and spellIcon(id) or nil)
             changed()
         end,
@@ -44,42 +45,78 @@ local function bindingControls(key)
         fromCursor = Spells.FromCursor,
         notFound = function(text) say("SPELL_NOT_FOUND", text) end,
         ranks = Spells.Ranks,
-        getRank = function() return DB.bindingRanks[key] or 0 end,
+        getRank = function() return DB.bindingRanks[getKey()] or 0 end,
         setRank = function(value)
-            if (DB.bindingRanks[key] or 0) == value then return end
-            DB.bindingRanks[key] = value ~= 0 and value or nil
+            if (DB.bindingRanks[getKey()] or 0) == value then return end
+            DB.bindingRanks[getKey()] = value ~= 0 and value or nil
             changed()
         end,
     })
     field:SetPoint("LEFT", icon, "RIGHT", UI.Spacing.SM, 0)
     holder:SetSize(ICON + UI.Spacing.SM + field:GetWidth(), UI.Sizes.ButtonHeight)
-    holder:SetScript("OnShow", function()
-        local id = DB.bindings[key]
+    function holder:Refresh()
+        field.edit:ClearFocus()
+        local id = DB.bindings[getKey()]
         icon:SetTexture(id and spellIcon(id) or nil)
         field:Refresh()
-    end)
+    end
+    holder:SetScript("OnShow", function(self) self:Refresh() end)
     return holder
 end
 
--- Column titles above the binding rows: Click | Spell | Rank (aligned with bindingControls).
-local function columnHeaders()
-    local holder = CreateFrame("Frame", nil, modal)
-    local sizes = UI.SPELL_FIELD
-    local width = ICON + UI.Spacing.SM + EDIT_WIDTH + sizes.PICK + UI.Spacing.SM + sizes.RANK
-    holder:SetSize(width, 14)
-    for _, column in ipairs({ { "COLUMN_SPELL", ICON + UI.Spacing.SM }, { "COLUMN_RANK", width - sizes.RANK } }) do
-        local title = holder:CreateFontString(nil, "OVERLAY", UI.Fonts.Muted)
-        title:SetPoint("LEFT", column[2] + UI.Spacing.SM, 0)
-        UI.BindText(title, column[1])
+-- Pick a mouse button, then a modifier. One editor shows the selected combination.
+-- The modifier menu also shows its current spell, so no empty binding rows are needed.
+local function addBindingEditor()
+    local selectedButton, selectedModifier = "LEFT", Logic.MODIFIERS[1]
+    local editor, modifierDropdown
+    local function getKey() return selectedModifier.prefix .. selectedButton end
+    local function refreshEditor()
+        if editor then editor:Refresh() end
+        if modifierDropdown then modifierDropdown:Refresh() end
     end
-    return holder
+    modal:AddRow("BIND_MOUSE_BUTTON", UI.CreateDropdown(modal, 244, {
+        items = function()
+            local items = {}
+            for _, button in ipairs(Logic.MOUSE_BUTTONS) do
+                items[#items + 1] = { value = button, text = button }
+            end
+            return items
+        end,
+        get = function() return selectedButton end,
+        set = function(button)
+            selectedButton = button
+            refreshEditor()
+        end,
+    }))
+    modifierDropdown = UI.CreateDropdown(modal, 244, {
+        items = function()
+            local items = {}
+            for _, modifier in ipairs(Logic.MODIFIERS) do
+                local id = DB.bindings[modifier.prefix .. selectedButton]
+                local name = id and spellName(id)
+                local text = L["BIND_MOD_" .. modifier.key]
+                if name then text = text .. " — " .. name end
+                local label = text
+                items[#items + 1] = { value = modifier, text = function() return label end }
+            end
+            return items
+        end,
+        get = function() return selectedModifier end,
+        set = function(modifier)
+            selectedModifier = modifier
+            refreshEditor()
+        end,
+    })
+    modal:AddRow("BIND_MODIFIER", modifierDropdown)
+    editor = bindingControls(getKey, function() modifierDropdown:Refresh() end)
+    modal:AddRow("BIND_SPELL_RANK", editor)
+    modal:AddNote("BIND_EDITOR_TITLE", nil, "BIND_EDITOR_HELP", 3)
 end
 
 local function buildSettings()
     modal = UI.CreateModal("PaTiHealSettings", function() return "PaTiHeal " .. L.SETTINGS end, 440)
     modal:AddSection("CLICK_CASTING")
-    UI.Paint(modal:AddRow("COLUMN_CLICK", columnHeaders()), "SetTextColor", "TextMuted")
-    for _, binding in ipairs(Logic.BINDINGS) do modal:AddRow(binding.key, bindingControls(binding.key)) end
+    addBindingEditor()
     -- Click dispel is an ordinary binding: the dispel spells are in the spell list, no combination is preset.
     modal:AddNote("CLICK_DISPEL_TITLE", nil, "CLICK_DISPEL_TEXT", 2)
 

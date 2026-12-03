@@ -76,6 +76,46 @@ describe("Logic.ClickAttributes", function()
     end)
 end)
 
+describe("Five mouse buttons with selectable modifiers", function()
+    it("writes all 20 unique combinations and clears unused attributes", function()
+        local Logic = load()
+        assert.equal(20, #Logic.BINDINGS)
+        local map, names = attributeMap(Logic.ClickAttributes({
+            BUTTON4 = "Heal", BUTTON5 = "Cleanse", SHIFT_BUTTON4 = "Fast Heal",
+            CTRL_MIDDLE = "Shield", ALT_BUTTON5 = "Cure",
+        }))
+        assert.equal("Heal", map.spell4)
+        assert.equal("Cleanse", map.spell5)
+        assert.equal("Fast Heal", map["shift-spell4"])
+        assert.equal("Shield", map["ctrl-spell3"])
+        assert.equal("Cure", map["alt-spell5"])
+        assert.equal("spell", map["alt-type5"])
+        local seen = {}
+        for _, name in ipairs(names) do
+            assert.is_nil(seen[name])
+            seen[name] = true
+        end
+        assert.is_true(seen["ctrl-spell5"])
+        assert.is_nil(map["ctrl-spell5"])
+        local cleared = attributeMap(Logic.ClickAttributes({}))
+        assert.is_nil(cleared.spell4)
+        assert.is_nil(cleared["alt-type5"])
+    end)
+
+    it("preserves old and new assignments and resolves their ranks", function()
+        local Logic = load()
+        local db = Logic.Migrate({ schema = 2, bindings = { LEFT = 331, BUTTON4 = 331, ALT_BUTTON5 = 526 },
+            bindingRanks = { BUTTON4 = 2 } })
+        assert.same({ LEFT = 331, BUTTON4 = 331, ALT_BUTTON5 = 526 }, db.bindings)
+        assert.same({ BUTTON4 = 2 }, db.bindingRanks)
+        local names = Logic.SpellNames(db.bindings, db.bindingRanks,
+            function(id, rank) return tostring(id) .. ":" .. tostring(rank or 0) end)
+        assert.equal("331:2", names.BUTTON4)
+        assert.equal("526:0", names.ALT_BUTTON5)
+        assert.equal("331:0", names.LEFT)
+    end)
+end)
+
 describe("Logic.SpellNames", function()
     it("keeps only spells the resolver can cast", function()
         local names = load().SpellNames({ LEFT = 331, RIGHT = 999 }, {}, function(id) return id == 331 and "Heilende Welle" or nil end)
@@ -445,7 +485,7 @@ describe("Mana call (owner 2026-10-14)", function()
     end)
 end)
 
-describe("Logic.DispelClicks (click the debuff icons, owner 2026-10-16)", function()
+describe("Logic.DispelSpells (fixed type slots)", function()
     local PRIEST = { { spellID = 527, types = { "Magic" } }, { spellID = 528, types = { "Disease" } },
         { spellID = 552, types = { "Disease" } } }
     local SHAMAN = { { spellID = 526, types = { "Poison", "Disease" } }, { spellID = 2870, types = { "Disease" } },
@@ -456,23 +496,46 @@ describe("Logic.DispelClicks (click the debuff icons, owner 2026-10-16)", functi
         return function(id) return set[id] == true end
     end
 
-    it("priest: Dispel Magic left, the better disease cure right", function()
+    it("assigns the priest's learned magic and best disease spells", function()
         local Logic = load()
-        assert.same({ left = 527, right = 552 }, Logic.DispelClicks(PRIEST, knows(527, 528, 552)))
-        assert.same({ left = 527, right = 528 }, Logic.DispelClicks(PRIEST, knows(527, 528)))
-        assert.same({ left = 528 }, Logic.DispelClicks(PRIEST, knows(528)))
+        assert.same({ Magic = 527, Disease = 552 }, Logic.DispelSpells(PRIEST, knows(527, 528, 552)))
+        assert.same({ Magic = 527, Disease = 528 }, Logic.DispelSpells(PRIEST, knows(527, 528)))
+        assert.same({ Disease = 528 }, Logic.DispelSpells(PRIEST, knows(528)))
     end)
 
-    it("shaman: the widest dispel left, nothing right when it adds no type", function()
+    it("assigns distinct shaman poison and disease slots only when learned", function()
         local Logic = load()
-        assert.same({ left = 51886 }, Logic.DispelClicks(SHAMAN, knows(526, 2870, 51886)))
-        assert.same({ left = 526 }, Logic.DispelClicks(SHAMAN, knows(526, 2870)))
+        -- 526 alone (Cure Toxins as in WotLK) keeps both types; with 2870 the types are split
+        assert.same({ Poison = 526, Disease = 526 }, Logic.DispelSpells(SHAMAN, knows(526)))
+        assert.same({ Poison = 526, Disease = 2870 }, Logic.DispelSpells(SHAMAN, knows(526, 2870)))
+        assert.same({ Poison = 526, Disease = 2870, Curse = 51886 },
+            Logic.DispelSpells(SHAMAN, knows(526, 2870, 51886)))
+        assert.same({ Poison = 51886, Disease = 51886, Curse = 51886 }, Logic.DispelSpells(SHAMAN, knows(51886)))
+    end)
+
+    it("the real profiles map every dispel spell to known types", function()
+        local Logic = load()
+        local ns = { HealProfiles = {} }
+        for _, class in ipairs({ "Shaman", "Priest" }) do
+            local chunk = assert(loadfile("Profiles/" .. class .. ".lua"))
+            chunk("PaTiHeal", ns)
+        end
+        local valid = { Magic = true, Curse = true, Disease = true, Poison = true }
+        for _, profile in pairs(ns.HealProfiles) do
+            for _, entry in ipairs(profile.dispels or {}) do
+                assert.equal("number", type(entry.spellID))
+                for _, kind in ipairs(entry.types) do assert.is_true(valid[kind], kind) end
+            end
+        end
+        local shaman = ns.HealProfiles.SHAMAN.dispels
+        assert.same({ Poison = 526, Disease = 526 }, Logic.DispelSpells(shaman, knows(526)))
+        assert.same({ Poison = 526, Disease = 2870 }, Logic.DispelSpells(shaman, knows(526, 2870)))
     end)
 
     it("no known dispel or no profile: no click", function()
         local Logic = load()
-        assert.same({}, Logic.DispelClicks(PRIEST, knows()))
-        assert.same({}, Logic.DispelClicks(nil, knows(527)))
+        assert.same({}, Logic.DispelSpells(PRIEST, knows()))
+        assert.same({}, Logic.DispelSpells(nil, knows(527)))
     end)
 end)
 

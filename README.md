@@ -16,8 +16,9 @@ When the fight gets chaotic, every second matters. PaTiHeal keeps your party in 
 
 ## Features
 
-- **Flexible Click-Healing:** Assign your own spells and ranks to nine mouse-click and modifier combinations.
-- **Decursive-style dispelling:** Spot removable debuffs and click their icons to cleanse.
+- **Flexible Click-Healing:** Choose any of five mouse buttons and an optional Shift, Ctrl or Alt modifier (20 combinations), then a spell and rank.
+- **Decursive-style dispelling:** Fixed type buttons beside both bars; click the matching learned cleanse.
+  Blizzard-managed aura slots show active debuff icons when the client supports them.
 - **Party & target frames:** Health, mana, tank highlight, and a separate friendly target.
 - **HoTs & shields:** Track your own effects, charges, and remaining durations.
 - **Resurrection:** Left-click dead party members outside combat (Priest and Shaman in this beta).
@@ -45,7 +46,7 @@ When the fight gets chaotic, every second matters. PaTiHeal keeps your party in 
 ## Settings
 
 `/ph settings` or ••• → Settings:
-- **Click casting:** a spell and rank per click combination; dispel spells are in the same list (click dispel)
+- **Click casting:** choose the mouse button and modifier, then its spell and rank; clear it with None in the spell menu
 - **HoTs & shields:** each aura on/off, timers, charges, position (right of or below the health bar)
 - **Mana call:** Mana button on/off; when it lights up (never, below 20/30/40/50 % mana); message language (English or interface language)
 - **General:** language, scale (applied after combat if changed in combat), window lock, dispellable debuffs on/off
@@ -86,7 +87,9 @@ Click-casting changes made in combat apply after combat.
 ## Known limitations
 
 - HoT/shield and dispel spell IDs are not yet confirmed in the Forever client — `/ph auras` shows what it knows.
-- Not yet tested in game: rank choice, dispel icons, HoTs & shields, click dispel.
+- Not yet tested in game: rank choice, managed dispel icons and their secure clicks in combat, HoTs & shields.
+- If the managed aura API is unavailable, the icons fall back to readable aura data; secret auras cannot be detected by addon Lua.
+  PaTiAlerts also relies on readable aura data.
 - Party only (no raid frames).
 - The mana message text is fixed per language (not editable yet). Whether WoW Forever lets addons send chat from a
   click in combat and whether your own mana is readable in combat is not confirmed yet.

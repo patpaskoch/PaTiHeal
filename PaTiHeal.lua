@@ -108,7 +108,9 @@ local FULL_HEIGHT = Logic.HealLayout(SIZE, 5, false).height
 local TOOLBAR = { left = (WIDTH - ROW_WIDTH) / 2, top = SIZE.top, height = 28 }
 local TOOLBAR_SPACE = TOOLBAR.height + UI.Spacing.SM
 
-local DISPEL_ICON = 13 -- fits between the health bar and the bottom edge of a row; judge the size in game
+local DISPEL_ICON = 15 -- four fixed type slots in a two-by-two strip, right of both bars
+local DISPEL_STEP = DISPEL_ICON + UI.Spacing.XS
+local DISPEL_SPACE = 2 * DISPEL_STEP + UI.Spacing.SM
 local HOT_ICON_RIGHT, HOT_ICON_BELOW = 20, 13 -- HoT icons: as tall as the health bar, or as the dispel icons
 local TANK_MARK = 4 -- width of the tank stripe (the only accent stripe; owner 2026-10-18: wider, unlike the target)
 
@@ -158,38 +160,50 @@ UI.OnThemeChanged(function()
     for _, bar in ipairs(outlinedBars) do setBarColor(bar, bar.colorName) end
 end)
 
--- Click dispel on the debuff icons (owner 2026-10-16: "why Alt-click when I click the icon anyway?"). One secure
--- button per frame over the icon area, created now (out of combat) and set up in applyBindings: left/right click cast
--- the dispels of Logic.DispelClicks on the frame's unit ("useparent-unit": it follows the row when the order changes).
--- Its spells and visibility change only out of combat; in combat the area stays clickable also without an icon (WoW
--- then answers "nothing to dispel"). One click = one cast, nothing by itself.
-local dispelClick = {} -- { left = { cast, name }, right = { cast, name } } (applyBindings)
--- Click attributes of every row (applyBindings) and the resurrection spell a dead member's left click casts
--- (owner 2026-10-17). rezCast = castable name, rezLabel = display name; nil without a known resurrection.
+-- Fixed secure type buttons; Blizzard-managed aura visuals are separate and do not select spells.
+local dispelClick = {} -- kind -> { cast, name, icon }
 local clickAttributes, rezCast, rezLabel = {}, nil, nil
-local function dispelTooltip(row)
-    local lines = {}
-    for _, icon in ipairs(row.dispelIcons) do
-        if icon:IsShown() and icon.tooltipLines then lines[#lines + 1] = icon.tooltipLines[1] end
-    end
-    if #lines == 0 then lines[1] = L.DISPEL_NONE end
-    if dispelClick.left then lines[#lines + 1] = L.DISPEL_CLICK_LEFT:format(dispelClick.left.name) end
-    if dispelClick.right then lines[#lines + 1] = L.DISPEL_CLICK_RIGHT:format(dispelClick.right.name) end
+local function dispelTooltip(row, kind)
+    local lines = { L["DISPEL_TYPE_" .. kind] }
+    local debuff = row.dispelDebuffs and row.dispelDebuffs[kind]
+    if debuff and debuff.name then lines[#lines + 1] = debuff.name end
+    local spell = dispelClick[kind]
+    if spell then lines[#lines + 1] = L.DISPEL_CLICK_LEFT:format(spell.name) end
     return lines
 end
-local function makeDispelButton(row)
+
+local function makeDispelButton(row, kind, slot)
     local button = CreateFrame("Button", nil, row, "SecureActionButtonTemplate")
-    button:SetPoint("BOTTOMRIGHT", -2, 1)
-    button:SetSize(Dispels.MAX * (DISPEL_ICON + UI.Spacing.XS), DISPEL_ICON + 2)
-    button:SetFrameLevel(row:GetFrameLevel() + 5) -- above the icons
+    local column, line = (slot - 1) % 2, math.floor((slot - 1) / 2)
+    UI.StyleAuraIcon(button, DISPEL_ICON)
+    button:SetPoint("TOPRIGHT", -3 - (1 - column) * DISPEL_STEP, -3 - line * DISPEL_STEP)
+    button:SetFrameLevel(row:GetFrameLevel() + 5)
     button:RegisterForClicks("AnyUp")
     button:SetAttribute("useparent-unit", true)
     local highlight = button:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetAllPoints()
     UI.Paint(highlight, "SetColorTexture", "Accent", 0.15)
-    UI.SetTooltip(button, function() return dispelTooltip(row) end)
+    UI.SetTooltip(button, function() return dispelTooltip(row, kind) end)
     button:Hide()
     return button
+end
+
+-- Only a hardware click can cast. State, spell and settings changes are deferred during lockdown.
+local function configureRowDispels(row, state)
+    if InCombatLockdown() then return end
+    row.dispelState = state
+    local enabled = {}
+    for _, kind in ipairs(Dispels.TYPES) do
+        local spell = dispelClick[kind]
+        local shown = DB.showDispels and (testMode or (spell ~= nil and not state))
+        local cast = shown and not testMode and spell and spell.cast
+        local button = row.dispelButtons[kind]
+        button:SetAttribute("type1", cast and "spell" or nil)
+        button:SetAttribute("spell1", cast or nil)
+        button:SetShown(shown == true)
+        enabled[kind] = cast ~= nil and cast ~= false
+    end
+    Dispels.ConfigureManaged(row, enabled)
 end
 
 local function makeRow(frameName, unit)
@@ -223,21 +237,14 @@ local function makeRow(frameName, unit)
     row.tankMark = tankMark
     local mana = CreateFrame("StatusBar", nil, row)
     mana:SetPoint("BOTTOMLEFT", 3, 3)
-    mana:SetSize(ROW_WIDTH - 6 - Dispels.MAX * (DISPEL_ICON + UI.Spacing.XS) - UI.Spacing.SM, 10)
+    mana:SetSize(ROW_WIDTH - 6 - DISPEL_SPACE, 10)
     mana:SetStatusBarTexture(UI.WHITE)
     outlineBar(mana, "Mana")
     row.health, row.mana, row.name, row.status = health, mana, name, status
-    -- Dispellable debuffs: small plain icons (not secure), bottom right next to the mana bar.
-    row.dispelIcons = {}
-    for slot = 1, Dispels.MAX do
-        local icon = UI.StyleAuraIcon(CreateFrame("Frame", nil, row), DISPEL_ICON)
-        icon:SetPoint("BOTTOMRIGHT", -3 - (slot - 1) * (DISPEL_ICON + UI.Spacing.XS), 2)
-        icon:EnableMouse(true)
-        UI.SetTooltip(icon, function() return icon.tooltipLines end)
-        icon:Hide()
-        row.dispelIcons[slot] = icon
+    row.dispelButtons = {}
+    for slot, kind in ipairs(Dispels.TYPES) do
+        row.dispelButtons[kind] = makeDispelButton(row, kind, slot)
     end
-    row.dispelButton = makeDispelButton(row)
     row:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     -- Your HoTs/shields: plain icons (not secure); placed by layoutHoTs (right of the health bar or bottom line).
     row.hotIcons = {}
@@ -344,6 +351,7 @@ local function applyRowOrder()
         if row.unit ~= unit then
             row.unit = unit
             row:SetAttribute("unit", unit)
+            if DB then configureRowDispels(row, row.dispelState) end
         end
     end
     rowByUnit = { target = targetRow }
@@ -371,21 +379,25 @@ local function paintRow(row, data)
     if row.health.colorName ~= healthColor then setBarColor(row.health, healthColor) end
 end
 
--- Offline/dead members show no debuff icons (their state is the important information).
+-- Managed slots paint active icons independently. Only the readable fallback is used for alerts.
+-- Texture updates do not alter secure click attributes or visibility.
 local function paintDispels(row, state)
     local debuffs = {}
     if DB.showDispels and not state then
         debuffs = testMode and (Dispels.TEST[row.unit] or {}) or Dispels.Read(row.unit)
     end
-    for slot, icon in ipairs(row.dispelIcons) do
-        local debuff = debuffs[slot]
-        if debuff then
-            icon:SetAura(debuff.icon, "ACTIVE", nil, Dispels.Color(debuff.dispelType))
-            icon.tooltipLines = { debuff.name, debuff.dispelType }
-        end
-        icon:SetShown(debuff ~= nil)
+    row.dispelDebuffs = debuffs
+    local count = 0
+    for _, kind in ipairs(Dispels.TYPES) do
+        local spell, debuff = dispelClick[kind], debuffs[kind]
+        local active = debuff and (testMode or spell)
+        if active then count = count + 1 end
+        -- Readable debuffs are always drawn; a working managed slot lies above and covers them.
+        local fallback = active
+        local texture = fallback and debuff.icon or (spell and spell.icon)
+        row.dispelButtons[kind]:SetAura(texture, fallback and "ACTIVE" or "MISSING", nil, Dispels.Color(kind))
     end
-    row.dispelCount = #debuffs
+    row.dispelCount = count
 end
 
 local alertsError -- last error PaTiAlerts raised in Sync (diagnostics only)
@@ -416,21 +428,20 @@ end
 
 -- Places the HoT icons and sizes health/mana bars. Only as many slots are reserved as auras are switched on,
 -- so the health bar keeps its full width without a profile. Plain (non-secure) child frames: fine in combat.
-local DISPEL_SPACE = Dispels.MAX * (DISPEL_ICON + UI.Spacing.XS) + UI.Spacing.SM
 local function layoutHoTs(row)
     local slots = math.min(#hotEntries, HoTs.MAX)
     local below = DB.hotPosition == "BELOW"
     local size = below and HOT_ICON_BELOW or HOT_ICON_RIGHT
     local space = slots > 0 and slots * (size + UI.Spacing.XS) + UI.Spacing.XS or 0
-    local health, mana = Logic.BarWidths(ROW_WIDTH - 6, below and 0 or space, DISPEL_SPACE + (below and space or 0),
+    local health, mana = Logic.BarWidths(ROW_WIDTH - 6 - DISPEL_SPACE, below and 0 or space, below and space or 0,
         row.manaInset)
     row.health:SetWidth(health)
     row.mana:SetWidth(mana)
     for slot, icon in ipairs(row.hotIcons) do
         icon:SetSize(size, size)
         icon:ClearAllPoints()
-        local x = -3 - (slots - slot) * (size + UI.Spacing.XS)
-        if below then icon:SetPoint("BOTTOMRIGHT", x - DISPEL_SPACE, 2) else icon:SetPoint("TOPRIGHT", x, -3) end
+        local x = -3 - DISPEL_SPACE - (slots - slot) * (size + UI.Spacing.XS)
+        if below then icon:SetPoint("BOTTOMRIGHT", x, 2) else icon:SetPoint("TOPRIGHT", x, -3) end
     end
 end
 
@@ -499,6 +510,7 @@ end
 local function followState(row, data)
     local state = not testMode and data and data.state or nil
     if row.clickState ~= clickState(state) then applyRowClicks(row, state) end
+    if row.dispelState ~= state then configureRowDispels(row, state) end
 end
 
 -- Row contents only; visibility is handled by updateLayout / the unit watch.
@@ -576,23 +588,18 @@ local function castName(id, rank)
     return Spells.IsKnown(id) and Spells.CastName(id, rank) or nil
 end
 
--- Click dispel on the icons: which spells, and whether the click area is there (out of combat only).
+-- Resolve learned spells outside combat. Fixed slots do not change with the current debuff.
 local function applyDispelClicks()
     local profile = HoTs.Profile(false)
-    local clicks = Logic.DispelClicks(profile and profile.dispels, Spells.IsKnown)
+    local spells = Logic.DispelSpells(profile and profile.dispels, Spells.IsKnown)
     dispelClick = {}
-    for _, side in ipairs({ "left", "right" }) do
-        local cast = clicks[side] and castName(clicks[side])
-        if cast then dispelClick[side] = { cast = cast, name = spellName(clicks[side]) or cast } end
+    for kind, id in pairs(spells) do
+        local cast = castName(id)
+        if cast then dispelClick[kind] = { cast = cast, name = spellName(id) or cast, icon = Spells.Icon(id) } end
     end
-    local shown = dispelClick.left ~= nil and DB.showDispels and not testMode
     for _, row in ipairs(paintRows) do
-        local button = row.dispelButton
-        button:SetAttribute("type1", dispelClick.left and "spell" or nil)
-        button:SetAttribute("spell1", dispelClick.left and dispelClick.left.cast or nil)
-        button:SetAttribute("type2", dispelClick.right and "spell" or nil)
-        button:SetAttribute("spell2", dispelClick.right and dispelClick.right.cast or nil)
-        button:SetShown(shown)
+        local data = not testMode and unitData(row.unit)
+        configureRowDispels(row, data and data.state or nil)
     end
 end
 
@@ -710,6 +717,10 @@ local function printDebug()
         (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) and "C_UnitAuras" or (UnitAura and "UnitAura" or "none")))
     print(("  last caught errors: HoTs %s · dispels %s · PaTiAlerts %s"):format(HoTs.lastError or "none",
         Dispels.lastError or "none", alertsError or "none"))
+    local managed = 0
+    for _, row in ipairs(paintRows) do if row.dispelManaged then managed = managed + 1 end end
+    print(("  managed dispel rows: %d/%d; last error: %s"):format(
+        managed, #paintRows, Dispels.managedError or "none"))
     print("  " .. ManaCall.Describe())
     print("  " .. Potions.Describe())
     -- Heal target: is the secure state driver there (else out-of-combat fallback), and what does it say now?

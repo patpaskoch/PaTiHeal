@@ -3,18 +3,22 @@ local _, ns = ...
 local Logic = {}
 ns.Logic = Logic
 
--- The click combinations offered in the settings, in display order. `key` is the DB key and the L key.
-Logic.BINDINGS = {
-    { key = "LEFT", modifier = "", button = 1 },
-    { key = "RIGHT", modifier = "", button = 2 },
-    { key = "MIDDLE", modifier = "", button = 3 },
-    { key = "SHIFT_LEFT", modifier = "shift-", button = 1 },
-    { key = "SHIFT_RIGHT", modifier = "shift-", button = 2 },
-    { key = "CTRL_LEFT", modifier = "ctrl-", button = 1 },
-    { key = "CTRL_RIGHT", modifier = "ctrl-", button = 2 },
-    { key = "ALT_LEFT", modifier = "alt-", button = 1 },
-    { key = "ALT_RIGHT", modifier = "alt-", button = 2 },
+-- Every selectable mouse/modifier combination. Existing DB keys stay unchanged.
+Logic.MOUSE_BUTTONS = { "LEFT", "RIGHT", "MIDDLE", "BUTTON4", "BUTTON5" }
+Logic.MODIFIERS = {
+    { key = "NONE", prefix = "", attribute = "" },
+    { key = "SHIFT", prefix = "SHIFT_", attribute = "shift-" },
+    { key = "CTRL", prefix = "CTRL_", attribute = "ctrl-" },
+    { key = "ALT", prefix = "ALT_", attribute = "alt-" },
 }
+Logic.BINDINGS = {}
+for _, modifier in ipairs(Logic.MODIFIERS) do
+    for button, key in ipairs(Logic.MOUSE_BUTTONS) do
+        Logic.BINDINGS[#Logic.BINDINGS + 1] = {
+            key = modifier.prefix .. key, modifier = modifier.attribute, button = button,
+        }
+    end
+end
 
 -- Attributes written by PaTiHeal <= 0.6.0 that are not part of BINDINGS.
 local LEGACY_ATTRIBUTES = { "type", "spell", "shift-spell", "ctrl-spell", "alt-spell" }
@@ -294,32 +298,20 @@ end
 
 -- Click dispel on the debuff icons (owner 2026-10-16) -------------------------------------------------------------
 
--- Which dispel a click on a frame's debuff icons casts. The spell of a secure button may change only out of combat, so
--- it cannot follow the debuff type: left click = the known dispel that removes the most types (ties: profile order),
--- right click = the known one that adds the most types the left one does not remove (ties: the later entry — the
--- better version is listed after the basic one, e.g. Abolish after Cure Disease). dispels: profile.dispels.
--- Returns { left = spellID | nil, right = spellID | nil }.
-function Logic.DispelClicks(dispels, isKnown)
-    local known = {}
+-- Fixed slot per dispel type. Prefer a dedicated spell; for equal coverage the later profile entry wins
+-- (e.g. Abolish Disease after Cure Disease). Only learned spells are eligible.
+function Logic.DispelSpells(dispels, isKnown)
+    local chosen, coverage = {}, {}
     for _, dispel in ipairs(dispels or {}) do
-        if isKnown(dispel.spellID) then known[#known + 1] = dispel end
-    end
-    local left
-    for _, dispel in ipairs(known) do
-        if not left or #dispel.types > #left.types then left = dispel end
-    end
-    if not left then return {} end
-    local covered = {}
-    for _, kind in ipairs(left.types) do covered[kind] = true end
-    local right, best = nil, 0
-    for _, dispel in ipairs(known) do
-        local added = 0
-        for _, kind in ipairs(dispel.types) do
-            if not covered[kind] then added = added + 1 end
+        if isKnown(dispel.spellID) then
+            for _, kind in ipairs(dispel.types) do
+                if not coverage[kind] or #dispel.types <= coverage[kind] then
+                    chosen[kind], coverage[kind] = dispel.spellID, #dispel.types
+                end
+            end
         end
-        if dispel ~= left and added > 0 and added >= best then right, best = dispel, added end
     end
-    return { left = left.spellID, right = right and right.spellID }
+    return chosen
 end
 
 -- A dead member's plain left click casts the resurrection spell instead of the binding (owner 2026-10-17: "when

@@ -259,6 +259,13 @@ Jeweils: erscheint nur bei eigenem Cast, Timer, Aufladungen (falls vorhanden), v
 - [ ] PT-HEAL-086 Einstellung „rechts vom Lebensbalken“ / „unter dem Lebensbalken“ wirkt
 - [ ] PT-HEAL-087 Einzelne Auren abschaltbar; Timer- und Aufladungs-Schalter wirken
 
+- [ ] PT-HEAL-203 Klickbelegung: Maustaste 4 und 5 einzeln und mit Shift/Strg/Alt auswählen, Zauber und Rang wählen;
+  auf Gruppen- und Zielrahmen im und außerhalb des Kampfes genau diesen Zauber wirken, ohne Zielwechsel.
+- [ ] PT-HEAL-204 Alte Belegungen nach Update unverändert; eine neue Belegung ändern/löschen, danach `/reload`;
+  kein alter Zauber beim gelöschten Klick. Testmodus und Offline-Regel gelten auch für Taste 4/5.
+- [ ] PT-HEAL-205 Deutsche und englische Klickbelegung: Taste/Modifikator wechseln, Zauberfeld zeigt den richtigen
+  Zauber und Rang; kein Überschreiben anderer Kombinationen, Dropdowns passen auf den Bildschirm.
+
 ## Dispels
 
 - [ ] PT-HEAL-090 Bannbarer Debuff erscheint als kleines Icon am Mitglied
@@ -267,17 +274,29 @@ Jeweils: erscheint nur bei eigenem Cast, Timer, Aufladungen (falls vorhanden), v
 - [ ] PT-HEAL-093 Klick-Reinigen: Dispel-Zauber auf einer Kombination entfernt den Debuff am angeklickten Mitglied
 - [ ] PT-HEAL-094 Mit PaTiAlerts: Mitglied mit bannbarem Debuff erscheint dort (Hinweis), nach dem Bannen weg
 - [ ] PT-HEAL-162 Klick auf das Debuff-Icon eines Mitglieds: Linksklick wirkt deinen Haupt-Reinigungszauber genau auf
-  diesen Spieler, Debuff weg; Tooltip zeigt Debuff-Namen und „Linksklick: …“ (Priester zusätzlich „Rechtsklick: …“)
+  diesen Spieler, Debuff weg; Tooltip zeigt Debuff-Typ und „Linksklick: …“; jedes Typsymbol hat seinen eigenen Zauber
   - Owner 2026-10-16: Wunsch, direkt aufs Icon zu klicken statt Alt-Klick
   - 🔧 FIX IMPLEMENTED 2026-10-16
   - MANUAL RETEST REQUIRED
 - [ ] PT-HEAL-163 Im Kampf: Icon-Klick reinigt, kein Lua-Fehler, kein `ADDON_ACTION_BLOCKED`; nach Tank-oben-Umsortierung
-  trifft der Klick den Spieler, auf dessen Rahmen das Icon ist; ohne Icon: WoW meldet nur „nichts zu bannen“
+  trifft der Klick den Spieler, auf dessen Rahmen das Icon ist; ohne Debuff bleibt der bekannte Zauber gedimmt
   - MANUAL RETEST REQUIRED
 - [ ] PT-HEAL-164 Ohne bekannten Reinigungszauber, mit „Bannbare Debuffs anzeigen“ aus oder im Testmodus: Icon-Bereich nicht
   klickbar (Klick heilt wie sonst auf dem Rahmen bzw. zeigt den Icon-Tooltip)
   - MANUAL RETEST REQUIRED
   - Owner 2026-11-21: auf der Testseite „Kann ich nicht testen“ (ohne Grund).
+
+- [ ] PT-HEAL-199 Schamane: Gift und Krankheit haben feste getrennte Positionen; gleichzeitig aktive Debuffs zeigen beide
+  Icons; nur erlernte Reinigungszauber werden angeboten; jeweils Linksklick auf das richtige Symbol.
+- [ ] PT-HEAL-200 Im Kampf: Blizzard zeichnet beide Debuff-Typen live, nach Reinigen verschwinden die aktiven Icons
+  sofort; `/ph debug` zeigt verwaltete Zeilen; keine Lua-Fehler, kein ADDON_ACTION_BLOCKED.
+- [ ] PT-HEAL-201 Priester: Magie- und Krankheits-Slot; Testmodus ohne Cast; HoTs rechts/unten überlappen nicht;
+  nach Tank-Umsortierung und Zielwechsel folgt die Aura-Anzeige der Unit. Schalter im Kampf erst danach wirksam.
+- [ ] PT-HEAL-202 Offline/tot außerhalb des Kampfes: keine Dispel-Klicks; nach Wiederverbindung funktionieren sie wieder.
+- [ ] PT-HEAL-206 Im Kampf Linksklick genau auf ein **aktives** (von Blizzard gezeichnetes) Debuff-Symbol: der Zauber wird
+  gewirkt, kein Aura-Tooltip statt Klick. Schlägt das fehl: das Symbol fängt den Klick ab (Review M1, Ebenen tauschen).
+- [ ] PT-HEAL-207 Schamane, der nur Gift heilen (526) kennt: Gift- **und** Krankheits-Symbol werden angeboten; mit Krankheit
+  heilen (2870) wirkt das Krankheits-Symbol 2870.
 
 ## Heal-Ziel (Target-Balken)
 

@@ -5,6 +5,11 @@ History before this file: `git log`.
 
 ## [Unreleased]
 ### Added
+- Freely select a mouse button (1–5) and optional Shift, Ctrl or Alt modifier, then the spell and rank.
+  The compact editor replaces the nine fixed rows; all old bindings and ranks remain unchanged.
+- Fixed clickable poison, disease, magic and curse slots beside each member's bars (only learned cleanses).
+  Blizzard-managed aura slots render debuffs by type; readable-data fallback and manual Forever tests are required.
+  Existing healing bindings remain unchanged.
 - Rejuvenation potions (owner 2026-11-29): right of the healing potions, set a little apart, the best rejuvenation
   potion in your bags (Major before Minor). Setting "Show rejuvenation potions next to the Mana button". To fit the
   row, the Mana button and the potion buttons are now 28 px instead of 32 px tall.
